@@ -5,7 +5,7 @@
 ADB="$1"; DIR="$2"; STOP="$3"
 mkdir -p "$DIR"
 stamp=$(date +"%Y-%m-%d %H.%M.%S")
-mac="$DIR/VRmin $stamp - Mac.mov"
+mac="$DIR/VRipple $stamp - Mac.mov"
 
 # Mac: screencapture graba hasta que recibe una tecla; se la mandamos cuando aparece el archivo de parada
 ( while [ ! -e "$STOP" ]; do sleep 0.4; done; echo q ) | /usr/sbin/screencapture -v -x "$mac" &
@@ -34,7 +34,7 @@ if [ -n "$ADB" ] && [ -x "$ADB" ]; then
                 sleep 2
                 continue
             fi
-            dest="$DIR/VRmin $stamp - Visor $n.mp4"
+            dest="$DIR/VRipple $stamp - Visor $n.mp4"
             if "$ADB" pull "$f" "$dest" >/dev/null 2>&1 && [ "$(wc -c < "$dest")" -gt 100000 ]; then
                 echo "Grabación del visor: $dest"
                 n=$((n + 1)); avisado=0
@@ -58,4 +58,4 @@ kill -INT $macpid 2>/dev/null
 wait $macpid 2>/dev/null
 [ -n "$questpid" ] && wait $questpid 2>/dev/null
 rm -f "$STOP"
-if [ -s "$mac" ]; then echo "Grabación de la Mac: $mac"; else echo "La grabación de la Mac no se guardó (¿falta el permiso de Grabación de pantalla para VRmin Host?)"; fi
+if [ -s "$mac" ]; then echo "Grabación de la Mac: $mac"; else echo "La grabación de la Mac no se guardó (¿falta el permiso de Grabación de pantalla para VRipple Host?)"; fi

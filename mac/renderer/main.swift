@@ -1893,7 +1893,7 @@ final class HeadCam: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized: go()
         case .notDetermined: AVCaptureDevice.requestAccess(for: .video) { ok in if ok { go() } else { print("[vigía] Sin permiso de cámara") } }
-        default: print("[vigía] Sin permiso de cámara (Ajustes del Sistema › Privacidad › Cámara › VRmin Host)")
+        default: print("[vigía] Sin permiso de cámara (Ajustes del Sistema › Privacidad › Cámara › VRipple Host)")
         }
     }
     func stop() {
@@ -2010,7 +2010,7 @@ final class Vigia: NSObject, NSWindowDelegate {
         case "sintracking": t = tr("El visor perdió el seguimiento (no sabe dónde está): asegurate de que vea la habitación con luz; si sigue, levantalo, mové un poco la cabeza con él y volvé a apoyarlo", "The headset lost tracking: make sure it sees a lit room; if it continues, pick it up, move it around a bit and set it down again")
         case "dormidoizq": t = tr("El control izquierdo parece dormido: apretá cualquier botón para despertarlo", "The left controller seems asleep: press any button to wake it")
         case "dormidoder": t = tr("El control derecho parece dormido: apretá cualquier botón para despertarlo", "The right controller seems asleep: press any button to wake it")
-        case "esperando": t = tr("Modo Centinela listo. Abrí un juego desde VRmin Host (Jugar): se va a ver acá", "Sentinel Mode ready. Open a game from VRmin Host (Play): it will show here")
+        case "esperando": t = tr("Modo Centinela listo. Abrí un juego desde VRipple Host (Jugar): se va a ver acá", "Sentinel Mode ready. Open a game from VRipple Host (Play): it will show here")
         case "recentrado": t = tr("Centrado: adelante en el juego es hacia el visor", "Centered: forward in the game is toward the headset")
         default: t = code
         }
@@ -2029,13 +2029,13 @@ final class Vigia: NSObject, NSWindowDelegate {
         // Ventana normal (se mueve a otro monitor, se agranda o se pone a pantalla completa con el botón verde)
         let size = NSSize(width: min(1440, scr.visibleFrame.width * 0.85), height: min(1440, scr.visibleFrame.width * 0.85) / 1.54)
         let w = VigiaWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-        w.title = tr("VRmin · Modo Centinela", "VRmin · Sentinel Mode")
+        w.title = tr("VRipple · Modo Centinela", "VRipple · Sentinel Mode")
         w.backgroundColor = .black
         w.isReleasedWhenClosed = false
         w.collectionBehavior = [.fullScreenPrimary]
         w.delegate = self
         w.center()
-        w.setFrameAutosaveName("VRminVigia")   // (recuerda dónde la dejaste)
+        w.setFrameAutosaveName("VRippleVigia")   // (recuerda dónde la dejaste)
         w.onEsc = { [weak self] in self?.exitPressed() }
         let v = NSView(frame: NSRect(origin: .zero, size: size))
         v.wantsLayer = true
@@ -2145,7 +2145,7 @@ final class Vigia: NSObject, NSWindowDelegate {
                 list.addArrangedSubview(t)
                 if !ready && launching.isEmpty {
                     // sin el visor mandando su posición, el juego abriría como si no hubiera visor (negro o sin VR)
-                    let h = NSTextField(wrappingLabelWithString: tr("Los juegos se pueden abrir cuando el visor esté listo. Si tarda, tocá «Empezar» en VRmin Host otra vez o apretá una vez el botón de encendido del visor.", "Games can be opened once the headset is ready. If it takes long, click “Start” in VRmin Host again or press the headset's power button once."))
+                    let h = NSTextField(wrappingLabelWithString: tr("Los juegos se pueden abrir cuando el visor esté listo. Si tarda, tocá «Empezar» en VRipple Host otra vez o apretá una vez el botón de encendido del visor.", "Games can be opened once the headset is ready. If it takes long, click “Start” in VRipple Host again or press the headset's power button once."))
                     h.textColor = .lightGray; h.alignment = .center; h.preferredMaxLayoutWidth = 520
                     list.addArrangedSubview(h)
                 }
@@ -2244,7 +2244,7 @@ final class Vigia: NSObject, NSWindowDelegate {
         let data = ProcessInfo.processInfo.environment["QVB_DATA"] ?? (NSHomeDirectory() + "/Library/Application Support/QuestVRBridge")
         let cands = [data + "/herramientas/platform-tools/adb", "/opt/homebrew/bin/adb", "/usr/local/bin/adb", NSHomeDirectory() + "/Library/Android/sdk/platform-tools/adb"]
         guard let adb = cands.first(where: { FileManager.default.isExecutableFile(atPath: $0) }) else {
-            if keepOn && proxAt == .distantPast { print("[vigía] Sin adb: para que el visor no apague la pantalla, instalá las herramientas en VRmin Host (o tapá el sensor)") }
+            if keepOn && proxAt == .distantPast { print("[vigía] Sin adb: para que el visor no apague la pantalla, instalá las herramientas en VRipple Host (o tapá el sensor)") }
             proxAt = Date(); return
         }
         if keepOn { proxAt = Date() } else { proxAt = .distantPast }
@@ -2467,7 +2467,7 @@ final class AudioTap {
             warnedSilent = true
             // (macOS da silencio, sin ningún error, si falta el permiso de grabar el audio del sistema)
             print("[audio] Llevo 20 s recibiendo silencio \(global ? "de la Mac" : "de Wine"). Si debería sonar: Ajustes del Sistema >"
-                  + " Privacidad y seguridad > Grabación de pantalla y audio del sistema > activá \"VRmin Host\" (también en"
+                  + " Privacidad y seguridad > Grabación de pantalla y audio del sistema > activá \"VRipple Host\" (también en"
                   + " \"Solo grabación de audio del sistema\", si aparece) y volvé a abrirlo")
         }
     }
@@ -3248,7 +3248,7 @@ final class Lobby {
             return CGRect(x: vf.minX, y: full.maxY - vf.maxY, width: vf.width, height: vf.height)
         }
     }
-    private static let hiddenApps: Set<String> = ["local.questvrbridge.app", "com.apple.dock", "com.apple.WindowManager",
+    private static let hiddenApps: Set<String> = ["local.vripple.app", "com.apple.dock", "com.apple.WindowManager",
         "com.apple.controlcenter", "com.apple.notificationcenterui", "com.apple.Spotlight", "com.apple.systemuiserver"]
 
     private func scanWindows() {
@@ -4229,7 +4229,7 @@ final class NativeLink {
                 if ip.hasPrefix("::ffff:") { ip = String(ip.dropFirst(7)) }   // IPv4 (Wi-Fi)
                 if ip.hasPrefix("fe80") { print("[quest] Conexión por el cable USB-C") }
                 else if CABLE_ONLY {
-                    print("[quest] Conexión por Wi-Fi rechazada (VRmin Host: «Solo por cable USB-C»)")
+                    print("[quest] Conexión por Wi-Fi rechazada (VRipple Host: «Solo por cable USB-C»)")
                     Darwin.close(c); continue
                 }
                 // Emparejado: el primer mensaje del Quest trae su clave (o el código que le mostramos)
@@ -4365,10 +4365,10 @@ final class MicOut {
         var queue: AudioQueueRef?
         var st = AudioQueueNewOutputWithDispatchQueue(&queue, &fmt, 0, aq) { [weak self] q, b in self?.fill(q, b) }
         guard st == noErr, let queue else { print("[mic] No se pudo abrir la salida del micrófono (\(st))"); failed = true; return }
-        var uid = "VRminMic_2_UID" as CFString
+        var uid = "VRippleMic_2_UID" as CFString
         st = AudioQueueSetProperty(queue, kAudioQueueProperty_CurrentDevice, &uid, UInt32(MemoryLayout<CFString>.size))
         if st != noErr {
-            print("[mic] No encontré «VRmin Mic» (\(st)): instalalo en VRmin Host › Ajustes › Micrófono")
+            print("[mic] No encontré «VRipple Mic» (\(st)): instalalo en VRipple Host › Ajustes › Micrófono")
             AudioQueueDispose(queue, true); failed = true; return
         }
         for _ in 0..<3 {
@@ -4378,7 +4378,7 @@ final class MicOut {
         st = AudioQueueStart(queue, nil)
         if st != noErr { print("[mic] No arrancó la salida del micrófono (\(st))"); AudioQueueDispose(queue, true); failed = true; return }
         q = queue
-        print("[mic] Micrófono del visor → VRmin Mic")
+        print("[mic] Micrófono del visor → VRipple Mic")
     }
     private func fill(_ queue: AudioQueueRef, _ b: AudioQueueBufferRef) {
         let frames = Int(b.pointee.mAudioDataBytesCapacity) / 2
@@ -4684,7 +4684,7 @@ timer.resume()
 
 // VRmin es de tiempo real: que macOS no agrupe sus temporizadores ni lo trate como trabajo de fondo
 let tiempoReal = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical, .idleSystemSleepDisabled],
-                                                       reason: "VRmin: video en vivo para el visor")
+                                                       reason: "VRipple: video en vivo para el visor")
 Thread.detachNewThread {
     Thread.current.qualityOfService = .userInteractive
     var warned = false

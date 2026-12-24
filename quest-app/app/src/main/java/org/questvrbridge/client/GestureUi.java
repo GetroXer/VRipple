@@ -259,7 +259,7 @@ final class GestureUi {
             for (int i = 0; i < G_N; i++) if ((v[i] & a) != 0) { g = i; break; }
             String k = profile + ":" + hand + ":" + a;
             boolean open = k.equals(openKey);
-            String title = a == A_MENU ? I18n.t(profile == 0 ? "Abrir el menú de VRmin" : "Menú del juego") : actionName(a, hand);
+            String title = a == A_MENU ? I18n.t(profile == 0 ? "Abrir el menú de VRipple" : "Menú del juego") : actionName(a, hand);
             final int cur = g;
             row(into, new GestureIcon(g, left, 0), title, g < 0 ? I18n.t("Sin gesto") : I18n.t(GESTURE_NAMES[g]), open,
                     () -> { openKey = open ? null : k; redraw.run(); });

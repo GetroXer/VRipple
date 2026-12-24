@@ -1,12 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ícono de VRmin: el visor ámbar sobre un cuadrado gris oscuro redondeado -->
+<!-- Ícono de VRipple: un visor blanco con una ondita, y ondas a los costados -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#232326"
-        android:pathData="M26,0h56a26,26 0 0 1 26,26v56a26,26 0 0 1 -26,26h-56a26,26 0 0 1 -26,-26v-56a26,26 0 0 1 26,-26z" />
-    <group android:translateX="20.2" android:translateY="35.8" android:scaleX="2.6" android:scaleY="2.6">
-        <path android:fillColor="#E6A84A"
-            android:pathData="M7,0h12a7,7 0 0 1 0,14h-2.4Q13,7.2 9.4,14H7A7,7 0 0 1 7,0z" />
-    </group>
+    android:viewportWidth="1024" android:viewportHeight="1024">
+    <path android:fillColor="#111E3E"
+        android:pathData="M246,0h532a246,246 0 0 1 246,246v532a246,246 0 0 1 -246,246h-532a246,246 0 0 1 -246,-246v-532a246,246 0 0 1 246,-246z" />
+    <path android:pathData="M300 372 H724 Q792 372 784 440 L766 590 Q758 652 696 652 H628 Q596 652 580 626 L556 588 Q512 536 468 588 L444 626 Q428 652 396 652 H328 Q266 652 258 590 L240 440 Q232 372 300 372 Z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M318.0 477.6 L324.5 477.5 L330.9 477.5 L337.4 477.5 L343.9 477.6 L350.3 477.9 L356.8 478.4 L363.3 479.1 L369.7 480.2 L376.2 481.6 L382.7 483.4 L389.1 485.5 L395.6 487.8 L402.1 490.3 L408.5 492.7 L415.0 494.7 L421.5 496.0 L427.9 496.4 L434.4 495.5 L440.9 493.1 L447.3 489.0 L453.8 483.3 L460.3 476.0 L466.7 467.4 L473.2 458.1 L479.7 448.5 L486.1 439.4 L492.6 431.5 L499.1 425.3 L505.5 421.3 L512.0 420.0 L518.5 421.3 L524.9 425.3 L531.4 431.5 L537.9 439.4 L544.3 448.5 L550.8 458.1 L557.3 467.4 L563.7 476.0 L570.2 483.3 L576.7 489.0 L583.1 493.1 L589.6 495.5 L596.1 496.4 L602.5 496.0 L609.0 494.7 L615.5 492.7 L621.9 490.3 L628.4 487.8 L634.9 485.5 L641.3 483.4 L647.8 481.6 L654.3 480.2 L660.7 479.1 L667.2 478.4 L673.7 477.9 L680.1 477.6 L686.6 477.5 L693.1 477.5 L699.5 477.5 L706.0 477.6"
+        android:strokeColor="#0FA5B5" android:strokeWidth="30" android:strokeAlpha="1" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M202 434 Q154 508 202 582"
+        android:strokeColor="#35E0D0" android:strokeWidth="34" android:strokeAlpha="1" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M822 434 Q870 508 822 582"
+        android:strokeColor="#35E0D0" android:strokeWidth="34" android:strokeAlpha="1" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M144 390 Q96 508 144 626"
+        android:strokeColor="#35E0D0" android:strokeWidth="26" android:strokeAlpha="0.6" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M880 390 Q928 508 880 626"
+        android:strokeColor="#35E0D0" android:strokeWidth="26" android:strokeAlpha="0.6" android:strokeLineCap="round" android:strokeLineJoin="round" />
 </vector>

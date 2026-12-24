@@ -36,14 +36,14 @@ while IFS= read -r -d '' f; do
 done < <(find "$C/users" "$C/Program Files (x86)/Steam/steamapps/common" -maxdepth 7 -type f \
           \( -iname 'Player*.log' -o -iname 'output_log.txt' -o \( -iname '*.log' -path '*Saved/Logs*' \) \) -mmin -180 -print0 2>/dev/null)
 {
-  echo "VRmin · $STAMP"
+  echo "VRipple · $STAMP"
   sw_vers 2>/dev/null
   echo "Mac: $(sysctl -n hw.model 2>/dev/null) · $(sysctl -n machdep.cpu.brand_string 2>/dev/null) · $(( $(sysctl -n hw.memsize 2>/dev/null || echo 0) / 1073741824 )) GB"
   df -h "$HOME" 2>/dev/null | tail -1
-  echo "VRmin Host: $(defaults read "$(dirname "$RES")/../Info" CFBundleShortVersionString 2>/dev/null)"
+  echo "VRipple Host: $(defaults read "$(dirname "$RES")/../Info" CFBundleShortVersionString 2>/dev/null)"
   pgrep -fl "steam.exe|wine|QuestRenderer|server.py" 2>/dev/null | cut -c1-200
 } > "$D/sistema.txt"
-OUT="$HOME/Desktop/VRmin reporte $STAMP.zip"
+OUT="$HOME/Desktop/VRipple reporte $STAMP.zip"
 (cd "$D" && /usr/bin/zip -qr "$OUT" .)
 if [ -f "$OUT" ]; then
   say "Reporte listo en el Escritorio: $(basename "$OUT"). Mandalo por correo o adjuntalo donde pidas ayuda." \

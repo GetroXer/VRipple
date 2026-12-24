@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-VRmin Host · juegos VR: detección, perfiles y elección del runtime de cada juego.
+VRipple Host · juegos VR: detección, perfiles y elección del runtime de cada juego.
 
 Cada juego de PC VR habla con el visor a través de una "API" de VR. Las que existen:
   - OpenXR   : la estándar. Va directo a nuestro runtime (C:\\questvrbridge\\questvrbridge_openxr.dll).
   - OpenVR   : la de SteamVR. La traduce OpenComposite a OpenXR (sin SteamVR real y sin tocar el juego).
-  - SteamVR  : el SteamVR real de Valve con el driver de VRmin (mac/steamvr; experimental).
+  - SteamVR  : el SteamVR real de Valve con el driver de VRipple (mac/steamvr; experimental).
   - Oculus   : el SDK de Oculus (LibOVR). Haría falta ReVive (todavía no está incluido).
   - Sin VR   : abrir el juego en una pantalla plana (útil para probar o para juegos con modo plano).
 
@@ -70,12 +70,12 @@ EN = {
     "No encontré archivos de VR conocidos: puede estar dentro del motor. Se prueba con OpenVR primero":
         "No known VR files found: it may be built into the engine. Trying OpenVR first",
     "Oculus (ReVive) todavía no está incluido: se usa OpenVR": "Oculus (ReVive) isn't included yet: using OpenVR",
-    "el driver de VRmin para SteamVR": "the VRmin driver for SteamVR",
-    "SteamVR (instalalo desde Steam) y el driver de VRmin": "SteamVR (install it from Steam) and the VRmin driver",
+    "el driver de VRipple para SteamVR": "the VRipple driver for SteamVR",
+    "SteamVR (instalalo desde Steam) y el driver de VRipple": "SteamVR (install it from Steam) and the VRipple driver",
     "SteamVR real: falta %s. Se usa OpenVR": "Real SteamVR: missing %s. Using OpenVR",
     "SteamVR real todavía no anda con juegos que usan Vulkan: se usa %s": "Real SteamVR doesn't work with Vulkan games yet: using %s",
     "Falta OpenComposite: reinstalá el motor desde la app": "OpenComposite is missing: reinstall the engine from the app",
-    "El juego %s no está instalado en el Steam de VRmin\n": "Game %s isn't installed in VRmin's Steam\n",
+    "El juego %s no está instalado en el Steam de VRipple\n": "Game %s isn't installed in VRipple's Steam\n",
     "APIs: %s · motor: %s%s": "APIs: %s · engine: %s%s",
     "ninguna conocida": "none known",
     " · gráficos: ": " · graphics: ",
@@ -171,7 +171,7 @@ def ruta_windows(mac):
 
 
 def bibliotecas():
-    """Las carpetas «steamapps» de las bibliotecas de Steam: la de VRmin primero y las que se agregaron
+    """Las carpetas «steamapps» de las bibliotecas de Steam: la de VRipple primero y las que se agregaron
     (steamapps/libraryfolders.vdf). Solo las que existen."""
     out = [STEAMAPPS]
     try:
@@ -494,7 +494,7 @@ def resolver_juego(juego, det=None):
         avisos.append(T("Oculus (ReVive) todavía no está incluido: se usa OpenVR"))
         runtime = "openvr"
     if runtime == "steamvr" and not (driver_steamvr_listo() and steamvr_instalado()):
-        falta = T("el driver de VRmin para SteamVR") if steamvr_instalado() else T("SteamVR (instalalo desde Steam) y el driver de VRmin")
+        falta = T("el driver de VRipple para SteamVR") if steamvr_instalado() else T("SteamVR (instalalo desde Steam) y el driver de VRipple")
         avisos.append(T("SteamVR real: falta %s. Se usa OpenVR") % falta)
         runtime = "openvr"
     # Los juegos que dibujan con Vulkan (DOOM VFR, Half-Life 2: VR Mod) le pasan sus imágenes a SteamVR real como
@@ -559,7 +559,7 @@ def resolver_juego(juego, det=None):
 def buscar(appid):
     j = juegos_instalados().get(appid)
     if not j:
-        sys.stderr.write(T("El juego %s no está instalado en el Steam de VRmin\n") % appid)
+        sys.stderr.write(T("El juego %s no está instalado en el Steam de VRipple\n") % appid)
         sys.exit(2)
     return j
 
@@ -716,7 +716,7 @@ def cmd_controles_oc(carpeta, *destinos):
                 cambios += 1
     if not cambios:
         return
-    datos["vrmin"] = "armado por VRmin a partir de %s (agarrar con el grip)" % os.path.basename(origen)
+    datos["vrmin"] = "armado por VRipple a partir de %s (agarrar con el grip)" % os.path.basename(origen)
     for d in set(os.path.normpath(x) for x in (destinos or (carpeta,))):
         ruta = os.path.join(d, "OpenComposite", "oculus_touch.json")
         actual = leer_json(ruta, None)

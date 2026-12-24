@@ -76,7 +76,7 @@ static int recortar(vk_features* pedido, const vk_features* hay) {
   for (int i = 0; i < 55; i++)
     if (pedido->f[i] && !hay->f[i]) {
       pedido->f[i] = 0; n++;
-      fprintf(stderr, "VRmin: the game asked for %s, which this Mac's GPU doesn't have: left out\n", vk_nombres[i]);
+      fprintf(stderr, "VRipple: the game asked for %s, which this Mac's GPU doesn't have: left out\n", vk_nombres[i]);
     }
   return n;
 }
@@ -464,7 +464,7 @@ static int32_t vrmin_create_shader(void* d, const void* info, const void* alloc,
   size_t n; uint32_t* sin = ci && ci->pCode ? sin_cull(ci->pCode, ci->codeSize / 4, &n) : NULL;
   if (!sin) return mvk_create_shader(d, info, alloc, sm);
   static int dicho;
-  if (!dicho++) fprintf(stderr, "VRmin: the game's shaders write gl_CullDistance, which Metal doesn't have: left out\n");
+  if (!dicho++) fprintf(stderr, "VRipple: the game's shaders write gl_CullDistance, which Metal doesn't have: left out\n");
   vk_shader_info copia = *ci; copia.codeSize = n * 4; copia.pCode = sin;
   int32_t r = mvk_create_shader(d, &copia, alloc, sm);
   free(sin);

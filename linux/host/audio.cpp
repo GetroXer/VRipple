@@ -24,7 +24,7 @@ struct PaCtl {
     pa_context *c = nullptr;
     bool ok = false;
     PaCtl() {
-        c = pa_context_new(pa_mainloop_get_api(ml), "VRmin Host");
+        c = pa_context_new(pa_mainloop_get_api(ml), "VRipple Host");
         if (!c || pa_context_connect(c, nullptr, PA_CONTEXT_NOAUTOSPAWN, nullptr) < 0) return;
         while (true) {
             pa_context_state_t s = pa_context_get_state(c);
@@ -136,7 +136,7 @@ void audioOnExit() {
     PaCtl p;
     if (!p.ok) return;
     for (int s = 0; s < 2; s++) if (taken[s]) giveBack(p, s);
-    if (p.unloadOurs() > 0) logmsg("[audio] Removed VRmin's virtual sound devices");
+    if (p.unloadOurs() > 0) logmsg("[audio] Removed VRipple's virtual sound devices");
 }
 
 // ---------- El sonido ----------
@@ -157,7 +157,7 @@ static void audioThread() {
         if (mode.empty()) { sleepMs(100); continue; }
         std::string dev;
         if (mode == "quest") {
-            if (paEnsure("module-null-sink", "sink_name=vrmin_sound", "rate=48000 channels=2 sink_properties='device.description=\"VRmin headset sound\"'") &&
+            if (paEnsure("module-null-sink", "sink_name=vrmin_sound", "rate=48000 channels=2 sink_properties='device.description=\"VRipple headset sound\"'") &&
                 paTakeDefault(false, "vrmin_sound"))
                 dev = "vrmin_sound.monitor";
         } else {
@@ -167,7 +167,7 @@ static void audioThread() {
         pa_sample_spec ss{PA_SAMPLE_S16LE, (uint32_t)rate, 2};
         pa_buffer_attr ba{(uint32_t)-1, (uint32_t)-1, (uint32_t)-1, (uint32_t)-1, (uint32_t)(chunk * 2)};
         int err = 0;
-        pa_simple *s = dev.empty() ? nullptr : pa_simple_new(nullptr, "VRmin Host", PA_STREAM_RECORD, dev.c_str(), "Sound to the headset", &ss, nullptr, &ba, &err);
+        pa_simple *s = dev.empty() ? nullptr : pa_simple_new(nullptr, "VRipple Host", PA_STREAM_RECORD, dev.c_str(), "Sound to the headset", &ss, nullptr, &ba, &err);
         if (!s) {
             if (!warned) logmsg("[audio] Couldn't capture the PC sound (%s)", err ? pa_strerror(err) : "is PulseAudio or PipeWire running?");
             warned = true;
@@ -192,7 +192,7 @@ void audioStart() {
     {
         std::lock_guard<std::mutex> g(paLock);
         PaCtl p;
-        if (p.ok && p.unloadOurs() > 0) logmsg("[audio] Removed VRmin's virtual sound devices left from before");
+        if (p.ok && p.unloadOurs() > 0) logmsg("[audio] Removed VRipple's virtual sound devices left from before");
     }
     std::thread(audioThread).detach();
 }

@@ -5,15 +5,15 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>English</string>
 	<key>CFBundleExecutable</key>
-	<string>VRminMic</string>
+	<string>VRippleMic</string>
 	<key>CFBundleIconFile</key>
-	<string>VRminMic.icns</string>
+	<string>VRippleMic.icns</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.thevermin.vrmin.mic</string>
+	<string>com.getroxer.vripple.mic</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>VRmin Mic</string>
+	<string>VRipple Mic</string>
 	<key>CFBundlePackageType</key>
 	<string>BNDL</string>
 	<key>CFBundleShortVersionString</key>

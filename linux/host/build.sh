@@ -22,7 +22,7 @@ b1ff6e11431d031e5f7917e5301f4bcdf3910a2763a0720abfd291994eee7f7b  core/include/w
 SUMS
     UI=(-DVRMIN_UI -I"$DEPS/webview/core/include" $(pkg-config --cflags --libs gtk+-3.0 "$WK"))
 else
-    echo "Sin WebKitGTK: VRmin Host queda sin ventana (No WebKitGTK: building without a window)" >&2
+    echo "Sin WebKitGTK: VRipple Host queda sin ventana (No WebKitGTK: building without a window)" >&2
 fi
 g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -pthread -o build/vrmin-host \
   main.cpp common.cpp quest.cpp game.cpp messages.cpp convert.cpp encoder.cpp games.cpp vrsetup.cpp pendiente.cpp ui.cpp \

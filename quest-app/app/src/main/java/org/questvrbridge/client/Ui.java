@@ -216,7 +216,7 @@ final class Ui {
     }
 
     /**
-     * Logo de VRmin: «VR» en negrita y «min» fino, y el punto de la «i» es un visor ámbar
+     * Logo de VRipple: «VR» en negrita e «ipple» fino, y el punto de la «i» es un visor turquesa
      * (la misma forma que el ícono de la app).
      */
     static final class Logo extends android.view.View {
@@ -236,18 +236,21 @@ final class Ui {
                 p.setColor(TEXT);
                 p.setLetterSpacing(-0.03f);
             }
-            visor.setColor(ACCENT);
-            // visor en una grilla de 26×14: píldora con el arco de la nariz abajo al medio
-            path.moveTo(7, 0); path.lineTo(19, 0);
-            path.arcTo(new RectF(12, 0, 26, 14), -90, 180);
-            path.lineTo(16.6f, 14); path.quadTo(13, 7.2f, 9.4f, 14);
-            path.lineTo(7, 14);
-            path.arcTo(new RectF(0, 0, 14, 14), 90, 180);
+            visor.setColor(Color.rgb(53, 224, 208));
+            // visor en una grilla de 26×13, la misma forma que el ícono
+            path.moveTo(3.2f, 0); path.lineTo(22.8f, 0);
+            path.quadTo(26, 0, 25.6f, 3.2f); path.lineTo(24.8f, 10.1f);
+            path.quadTo(24.4f, 13, 21.5f, 13); path.lineTo(18.4f, 13);
+            path.quadTo(16.9f, 13, 16.2f, 11.8f); path.lineTo(15, 10);
+            path.quadTo(13, 7.6f, 11, 10); path.lineTo(9.8f, 11.8f);
+            path.quadTo(9.1f, 13, 7.6f, 13); path.lineTo(4.5f, 13);
+            path.quadTo(1.6f, 13, 1.2f, 10.1f); path.lineTo(0.4f, 3.2f);
+            path.quadTo(0, 0, 3.2f, 0);
             path.close();
-            setContentDescription("VRmin");
+            setContentDescription("VRipple");
         }
 
-        private float width() { return bold.measureText("VR") + thin.measureText("m\u0131n"); }
+        private float width() { return bold.measureText("VR") + thin.measureText("\u0131pple"); }
 
         @Override protected void onMeasure(int w, int h) {
             setMeasuredDimension(resolveSize((int) Math.ceil(width() + size * 0.1f), w), resolveSize((int) Math.ceil(size * 1.35f), h));
@@ -257,19 +260,17 @@ final class Ui {
             float x = (getWidth() - width()) / 2f, base = getHeight() - size * 0.28f;
             c.drawText("VR", x, base, bold);
             x += bold.measureText("VR");
-            c.drawText("m", x, base, thin);
-            x += thin.measureText("m");
             float iw = thin.measureText("\u0131");
             c.drawText("\u0131", x, base, thin);
             // el visor va donde iría el punto de la «i»
-            float vw = size * 0.53f, k = vw / 26f;
+            float vw = size * 0.42f, k = vw / 26f;
             c.save();
-            c.translate(x + iw / 2f - vw / 2f, base - size * 0.66f - 14 * k);
+            c.translate(x + iw / 2f - vw / 2f + size * 0.15f, base - size * 0.66f - 13 * k);
             c.scale(k, k);
             c.drawPath(path, visor);
             c.restore();
             x += iw;
-            c.drawText("n", x, base, thin);
+            c.drawText("pple", x, base, thin);
         }
     }
 

@@ -45,7 +45,7 @@ struct VRLista: Decodable { let juegos: [VRJuego]; let steamvr: Bool; let driver
 /// Las opciones de runtime, con su explicación corta
 let RUNTIME_OPCIONES: [(id: String, nombre: String)] = [
     ("auto", "Automático"),
-    ("openxr", "OpenXR (directo a VRmin)"),
+    ("openxr", "OpenXR (directo a VRipple)"),
     ("openvr", "OpenVR vía OpenComposite · más liviano"),
     ("steamvr", "SteamVR real · más estable (beta)"),
     ("oculus", "Oculus (ReVive) · próximamente"),
@@ -232,7 +232,7 @@ final class AppModel: ObservableObject {
             var ver: String?
             if st == "device" && needVer {
                 let q = Process(); let qp = Pipe()
-                q.executableURL = adb; q.arguments = ["shell", "dumpsys", "package", "com.vrmin.app"]
+                q.executableURL = adb; q.arguments = ["shell", "dumpsys", "package", "com.getroxer.vripple"]
                 q.standardOutput = qp; q.standardError = FileHandle.nullDevice
                 if (try? q.run()) != nil {
                     let o = String(decoding: qp.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
@@ -273,7 +273,7 @@ final class AppModel: ObservableObject {
     @Published var updateMsg: String?           // resultado de «Buscar actualizaciones»
     func checkUpdates(manual: Bool = false) {
         if manual { updateMsg = L("Buscando…") }
-        var req = URLRequest(url: URL(string: "https://api.github.com/repos/thevermin/VRmin/releases?per_page=30")!)
+        var req = URLRequest(url: URL(string: "https://api.github.com/repos/GetroXer/VRipple/releases?per_page=30")!)
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         let beta = self.beta
         URLSession.shared.dataTask(with: req) { [weak self] d, _, _ in
@@ -315,7 +315,7 @@ final class AppModel: ObservableObject {
     /// Baja la VRmin Host nueva (o la estable), revisa su firma y se reemplaza (se cierra y se abre la otra)
     func updateHost() {
         guard let n = newHost else { return }
-        run(L("Actualizando VRmin Host"), "actualizar_host.sh",
+        run(L("Actualizando VRipple Host"), "actualizar_host.sh",
             [n.url.absoluteString, Bundle.main.bundlePath, String(ProcessInfo.processInfo.processIdentifier)]) {
             NSApp.terminate(nil)
         }
@@ -332,7 +332,7 @@ final class AppModel: ObservableObject {
     /// Instala (o actualiza) VRmin en el visor por el cable, con adb
     func installQuestApp() {
         guard let a = latestApk else { return }
-        run(questAppVersion == "" ? L("Instalando VRmin en el Quest") : L("Actualizando VRmin en el Quest"),
+        run(questAppVersion == "" ? L("Instalando VRipple en el Quest") : L("Actualizando VRipple en el Quest"),
             "actualizar_app_quest.sh", [adbPath.path, a.url.absoluteString]) { [weak self] in self?.questAppVersion = nil }
     }
     @Published var steamStuck = false          // Steam avisó que se trabó (su bucle principal dejó de responder)
@@ -396,7 +396,7 @@ final class AppModel: ObservableObject {
     private var awake: NSObjectProtocol?
     private func updateAwake() {
         if keepAwake && serverRunning {
-            if awake == nil { awake = ProcessInfo.processInfo.beginActivity(options: [.idleSystemSleepDisabled, .userInitiated], reason: "VRmin Host: el Quest está usando la Mac") }
+            if awake == nil { awake = ProcessInfo.processInfo.beginActivity(options: [.idleSystemSleepDisabled, .userInitiated], reason: "VRipple Host: el Quest está usando la Mac") }
         } else if let a = awake { ProcessInfo.processInfo.endActivity(a); awake = nil }
     }
     @Published var pendingRestart = false
@@ -408,7 +408,7 @@ final class AppModel: ObservableObject {
         didSet { UserDefaults.standard.set(micSource, forKey: "micSource"); writeMicFile(); settingsChanged() } }
     /// Para Wine (jugar.sh lo aplica al abrir un juego): el UID del micrófono, o vacío
     func writeMicFile() {
-        let uid = micSource == "quest" ? "VRminMic_UID" : micSource
+        let uid = micSource == "quest" ? "VRippleMic_UID" : micSource
         try? uid.write(to: data.appendingPathComponent("microfono"), atomically: true, encoding: .utf8)
     }
     /// Amigos y chat de Steam (también en el visor, con SteamVR). La interfaz de Steam en Wine se dibuja sin la GPU: con
@@ -467,17 +467,17 @@ final class AppModel: ObservableObject {
         let f = data.appendingPathComponent("steam_amigos")
         if steamFriends { try? "1".write(to: f, atomically: true, encoding: .utf8) } else { try? FileManager.default.removeItem(at: f) }
     }
-    var micDriverInstalled: Bool { FileManager.default.fileExists(atPath: "/Library/Audio/Plug-Ins/HAL/VRminMic.driver") }
+    var micDriverInstalled: Bool { FileManager.default.fileExists(atPath: "/Library/Audio/Plug-Ins/HAL/VRippleMic.driver") }
     /// Instala (o quita) «VRmin Mic»: macOS pide la contraseña de administrador
     func installMic(remove: Bool = false) {
-        let script = res.appendingPathComponent("instalar_mic.sh").path, drv = res.appendingPathComponent("VRminMic.driver").path
+        let script = res.appendingPathComponent("instalar_mic.sh").path, drv = res.appendingPathComponent("VRippleMic.driver").path
         let cmd = remove ? "bash '\(script)' --quitar" : "bash '\(script)' '\(drv)'"
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
         p.arguments = ["-e", "do shell script \"\(cmd.replacingOccurrences(of: "\"", with: "\\\""))\" with administrator privileges"]
         p.terminationHandler = { pr in
             DispatchQueue.main.async {
-                self.append(pr.terminationStatus == 0 ? (remove ? L("Micrófono VRmin Mic quitado") : L("Micrófono VRmin Mic instalado"))
+                self.append(pr.terminationStatus == 0 ? (remove ? L("Micrófono VRipple Mic quitado") : L("Micrófono VRipple Mic instalado"))
                             : L("No se instaló el micrófono (¿se canceló la contraseña?)"))
                 self.objectWillChange.send()
             }
@@ -502,7 +502,7 @@ final class AppModel: ObservableObject {
                 guard AudioObjectGetPropertyData(id, &pa, 0, nil, &sz, &v) == noErr, let v else { return nil }
                 return v.takeRetainedValue() as String
             }
-            guard let uid = str(kAudioDevicePropertyDeviceUID), let name = str(kAudioObjectPropertyName), !uid.hasPrefix("VRminMic") else { continue }
+            guard let uid = str(kAudioDevicePropertyDeviceUID), let name = str(kAudioObjectPropertyName), !uid.hasPrefix("VRippleMic") else { continue }
             out.append((uid, name))
         }
         return out
@@ -1032,7 +1032,7 @@ final class AppModel: ObservableObject {
             DispatchQueue.main.async {
                 guard let self else { return }
                 if pr.terminationStatus != 0 && !self.stopRequested {
-                    self.crashNote = L("El servidor de VRmin se cerró de golpe. Armá un reporte así lo revisamos.")
+                    self.crashNote = L("El servidor de VRipple se cerró de golpe. Armá un reporte así lo revisamos.")
                 }
                 self.server = nil; self.serverRunning = false; self.questConnected = false; self.vigiaActive = false
                 self.questURL = nil; self.statsLine = ""; self.audioOK = false; self.pendingRestart = false
@@ -1069,7 +1069,7 @@ final class AppModel: ObservableObject {
     @Published var recQuest = UserDefaults.standard.object(forKey: "recQuest") as? Bool ?? true {
         didSet { UserDefaults.standard.set(recQuest, forKey: "recQuest") }
     }
-    var recDir: URL { FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Movies/VRmin") }
+    var recDir: URL { FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Movies/VRipple") }
     private var recStop: URL { data.appendingPathComponent("grabar.parar") }
     func toggleRecording() {
         if recording {   // grabar.sh termina al ver este archivo (y guarda todo)
@@ -1081,7 +1081,7 @@ final class AppModel: ObservableObject {
         let adb = (recQuest && adbInstalled && adbState == "device") ? adbPath.path : ""
         let p = makeProcess(["/bin/bash", res.appendingPathComponent("grabar.sh").path, adb, recDir.path, recStop.path], tag: "task")
         p.terminationHandler = { [weak self] _ in
-            DispatchQueue.main.async { self?.recording = false; self?.append(L("Grabación guardada en Películas › VRmin")) }
+            DispatchQueue.main.async { self?.recording = false; self?.append(L("Grabación guardada en Películas › VRipple")) }
         }
         do { try p.run(); recording = true; recSince = Date() }
         catch { append(L("No se pudo ejecutar %@: %@", "grabar.sh", error.localizedDescription)) }
@@ -1366,46 +1366,46 @@ enum Theme {
     static let amberDark = Color(red: 26 / 255, green: 19 / 255, blue: 8 / 255)
 }
 
-/// El visor del logo (grilla de 26×14: una píldora con el arco de la nariz abajo al medio)
+/// El visor del logo (grilla de 26×13, la misma forma que el ícono)
 struct VisorShape: Shape {
     func path(in r: CGRect) -> Path {
-        let k = min(r.width / 26, r.height / 14)
+        let k = min(r.width / 26, r.height / 13)
         func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x * k, y: r.minY + y * k) }
         var path = Path()
-        path.move(to: p(7, 0))
-        path.addLine(to: p(19, 0))
-        path.addArc(center: p(19, 7), radius: 7 * k, startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: false)
-        path.addLine(to: p(16.6, 14))
-        path.addQuadCurve(to: p(9.4, 14), control: p(13, 7.2))
-        path.addLine(to: p(7, 14))
-        path.addArc(center: p(7, 7), radius: 7 * k, startAngle: .degrees(90), endAngle: .degrees(270), clockwise: false)
+        path.move(to: p(3.2, 0)); path.addLine(to: p(22.8, 0))
+        path.addQuadCurve(to: p(25.6, 3.2), control: p(26, 0)); path.addLine(to: p(24.8, 10.1))
+        path.addQuadCurve(to: p(21.5, 13), control: p(24.4, 13)); path.addLine(to: p(18.4, 13))
+        path.addQuadCurve(to: p(16.2, 11.8), control: p(16.9, 13)); path.addLine(to: p(15, 10))
+        path.addQuadCurve(to: p(11, 10), control: p(13, 7.6)); path.addLine(to: p(9.8, 11.8))
+        path.addQuadCurve(to: p(7.6, 13), control: p(9.1, 13)); path.addLine(to: p(4.5, 13))
+        path.addQuadCurve(to: p(1.2, 10.1), control: p(1.6, 13)); path.addLine(to: p(0.4, 3.2))
+        path.addQuadCurve(to: p(3.2, 0), control: p(0, 0))
         path.closeSubpath()
         return path
     }
 }
 
-/// Logo: «VR» en negrita, «min» fino, el visor ámbar como punto de la «i», y «Host»
+/// Logo: «VR» en negrita, «ipple» fino, el visor turquesa como punto de la «i», y «Host»
 struct Logo: View {
     var size: CGFloat = 30
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: size * 0.28) {
             HStack(alignment: .firstTextBaseline, spacing: 0) {
                 Text("VR").font(.system(size: size, weight: .bold))
-                Text("m").font(.system(size: size, weight: .ultraLight))
                 Text("\u{0131}").font(.system(size: size, weight: .ultraLight))
                     .overlay(alignment: .top) {
-                        VisorShape().fill(Theme.amber)
-                            .frame(width: size * 0.53, height: size * 0.285)
-                            .offset(y: size * 0.02)
+                        VisorShape().fill(Color(red: 53 / 255, green: 224 / 255, blue: 208 / 255))
+                            .frame(width: size * 0.42, height: size * 0.21)
+                            .offset(x: size * 0.15, y: size * 0.07)   // (corrido a la derecha: no pisa la «R»)
                     }
-                Text("n").font(.system(size: size, weight: .ultraLight))
+                Text("pple").font(.system(size: size, weight: .ultraLight))
             }
             .kerning(-size * 0.02)
             Text("Host").font(.system(size: size * 0.62, weight: .regular)).foregroundStyle(Theme.text2)
         }
         .foregroundStyle(Theme.text)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("VRmin Host")
+        .accessibilityLabel("VRipple Host")
     }
 }
 
@@ -1547,7 +1547,7 @@ struct ContentView: View {
             Logo(size: 30)
             Text("v" + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
                 .font(.caption).foregroundStyle(Theme.text2)
-                .help(L("Versión de VRmin Host"))
+                .help(L("Versión de VRipple Host"))
             Spacer()
             if let t = m.busyTask {
                 ProgressView().controlSize(.small)
@@ -1581,14 +1581,14 @@ struct ContentView: View {
                 }
                     .buttonStyle(Pill(primary: true)).disabled(m.busyTask != nil)
                     .help(m.hostBack ? L("Tenés una versión beta y elegiste solo versiones estables: se baja la estable, se cierra esta y se abre la otra.")
-                                     : L("Hay una versión nueva de VRmin Host: se baja, se cierra esta y se abre la nueva."))
+                                     : L("Hay una versión nueva de VRipple Host: se baja, se cierra esta y se abre la nueva."))
             }
             // Apoyar el proyecto (VRmin es gratis)
             Button { NSWorkspace.shared.open(URL(string: "https://ko-fi.com/thevermin")!) } label: {
                 Label(L("Apoyar en Ko-fi"), systemImage: "cup.and.saucer.fill")
             }
                 .buttonStyle(Pill(primary: true))
-                .help(L("VRmin es gratis. Si te sirve, podés invitarme un café en Ko-fi"))
+                .help(L("VRipple es gratis y se basa en VRmin. Si te sirve, podés invitarle un café en Ko-fi al autor de VRmin"))
             Button { tut = TutPresent(tut: nil) } label: { Image(systemName: "questionmark.circle") }
                 .buttonStyle(Pill())
                 .help(L("Ayuda"))
@@ -1606,7 +1606,7 @@ struct ContentView: View {
                 Image(systemName: m.questConnected ? "checkmark.circle.fill" : "wifi")
                     .font(.system(size: 26)).foregroundStyle(m.questConnected ? Theme.amber : Theme.text2)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(m.questConnected ? L("El Quest está usando esta Mac") : L("Abrí VRmin en el Quest y tocá Conectar"))
+                    Text(m.questConnected ? L("El Quest está usando esta Mac") : L("Abrí VRipple en el Quest y tocá Conectar"))
                         .font(.system(size: 17, weight: .semibold))
                     Text(m.questConnected ? L("Se desconecta sola cuando cerrás esta app.")
                          : L("No hace falta tocar nada acá: la Mac se prepara sola cuando el Quest se conecta."))
@@ -1781,7 +1781,7 @@ struct ContentView: View {
                     } else if m.vigiaActive {
                         Label(L("Funcionando"), systemImage: "checkmark.circle.fill")
                             .font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.amberText)
-                            .help(L("El Modo Centinela está andando: el juego se ve en la ventana «VRmin · Modo Centinela». Para salir, cerrá esa ventana o apretá Esc."))
+                            .help(L("El Modo Centinela está andando: el juego se ve en la ventana «VRipple · Modo Centinela». Para salir, cerrá esa ventana o apretá Esc."))
                     } else if m.adbState == "device" {
                         Button(L("Empezar")) {
                             // primero su tutorial (con «Empezar»); si lo apagaste, empieza directo
@@ -1790,7 +1790,7 @@ struct ContentView: View {
                             } else { m.startVigiaOnly() }
                         }
                             .buttonStyle(Pill(primary: true))
-                            .help(L("Abre VRmin en el visor directo en el Modo Centinela, sin tocarlo. Después abrí un juego con «Jugar»."))
+                            .help(L("Abre VRipple en el visor directo en el Modo Centinela, sin tocarlo. Después abrí un juego con «Jugar»."))
                     }
                 }
                 row(L("App del Quest"), m.adbState == "device" && !(m.questAppVersion ?? "").isEmpty && !m.questAppAction,
@@ -1820,7 +1820,7 @@ struct ContentView: View {
     private var vigiaHelp: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(L("Modo Centinela: pantalla del visor siempre encendida")).font(.system(size: 15, weight: .bold))
-            Text(L("Con el visor apoyado en el escritorio, el sensor que está entre las lentes cree que te lo sacaste y apaga la pantalla. Con el modo desarrollador y estas herramientas, VRmin lo evita mientras el juego esté abierto (y lo vuelve a la normalidad al cerrarlo). Se hace una sola vez:"))
+            Text(L("Con el visor apoyado en el escritorio, el sensor que está entre las lentes cree que te lo sacaste y apaga la pantalla. Con el modo desarrollador y estas herramientas, VRipple lo evita mientras el juego esté abierto (y lo vuelve a la normalidad al cerrarlo). Se hace una sola vez:"))
                 .font(.callout).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
             ForEach(Array([
                 L("En el celular, abrí la app Meta Horizon › Dispositivos › tu Quest › Ajustes del visor › Modo desarrollador, y activalo. (Si te lo pide, creá una organización de desarrollador gratuita en developers.meta.com: solo hace falta un nombre.)"),
@@ -1871,7 +1871,7 @@ struct ContentView: View {
             }
             Spacer()
             Button { m.openRecordings() } label: { Image(systemName: "folder") }
-                .buttonStyle(.borderless).help(L("Abrir la carpeta de las grabaciones (Películas › VRmin)"))
+                .buttonStyle(.borderless).help(L("Abrir la carpeta de las grabaciones (Películas › VRipple)"))
         }
         .padding(.horizontal, 14).padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.white.opacity(0.05)))
@@ -2114,7 +2114,7 @@ struct InstallWhereSheet: View {
                     HStack(spacing: 12) {
                         Image(systemName: i == 0 ? "laptopcomputer" : "externaldrive").frame(width: 22)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(i == 0 ? L("En esta Mac (la carpeta de Steam de VRmin)") : root.lastPathComponent).fontWeight(.semibold)
+                            Text(i == 0 ? L("En esta Mac (la carpeta de Steam de VRipple)") : root.lastPathComponent).fontWeight(.semibold)
                             Text(i == 0 ? free(lib) : "\(root.path) · \(free(lib))").font(.caption).foregroundStyle(Theme.text2).lineLimit(1)
                         }
                         Spacer()
@@ -2219,14 +2219,14 @@ struct SettingsView: View {
             if m.micSource == "quest" {
                 if m.micDriverInstalled {
                     HStack {
-                        Label(L("VRmin Mic instalado"), systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(Theme.amberText)
+                        Label(L("VRipple Mic instalado"), systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(Theme.amberText)
                         Spacer()
                         Button(L("Quitar")) { m.installMic(remove: true) }.buttonStyle(Pill())
                     }
                     Text(L("El visor graba solo mientras hay un juego abierto. Si tenés auriculares con micrófono conectados al Quest por USB-C, usa esos.")).font(.caption).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
                 } else {
                     HStack {
-                        Text(L("Falta instalar «VRmin Mic», el micrófono por donde llega tu voz desde el visor. macOS pide tu contraseña una vez.")).font(.caption).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
+                        Text(L("Falta instalar «VRipple Mic», el micrófono por donde llega tu voz desde el visor. macOS pide tu contraseña una vez.")).font(.caption).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
                         Spacer()
                         Button(L("Instalar")) { m.installMic() }.buttonStyle(Pill(primary: true))
                     }
@@ -2328,10 +2328,10 @@ struct SettingsView: View {
                         Text("English").tag("en"); Text("Español").tag("es")
                     }.pickerStyle(.segmented).labelsHidden().frame(width: 200)
                 }
-                Toggle(L("Abrir VRmin Host al iniciar la Mac"), isOn: $m.openAtLogin).toggleStyle(.switch)
+                Toggle(L("Abrir VRipple Host al iniciar la Mac"), isOn: $m.openAtLogin).toggleStyle(.switch)
                 Toggle(L("No dormir mientras el Quest la usa"), isOn: $m.keepAwake).toggleStyle(.switch)
                 Toggle(L("Recibir versiones beta"), isOn: $m.beta).toggleStyle(.switch)
-                    .help(L("Las betas traen lo nuevo antes, pero pueden fallar. Si lo apagás, VRmin Host te ofrece volver a la versión estable."))
+                    .help(L("Las betas traen lo nuevo antes, pero pueden fallar. Si lo apagás, VRipple Host te ofrece volver a la versión estable."))
                 Text(L("Biblioteca de juegos")).font(.system(size: 13, weight: .semibold)).padding(.top, 4)
                 LibraryModePicker()
                 Toggle(L("Amigos y chat de Steam"), isOn: $m.steamFriends).toggleStyle(.switch)
@@ -2346,12 +2346,12 @@ struct SettingsView: View {
                     }
                 }
                 Toggle(L("SteamVR elige la resolución"), isOn: $m.steamVRResolution).toggleStyle(.switch)
-                Text(L("Con SteamVR real, la resolución de los juegos la elige SteamVR (en su menú: Ajustes › Video) en vez de VRmin. Vale desde el próximo juego."))
+                Text(L("Con SteamVR real, la resolución de los juegos la elige SteamVR (en su menú: Ajustes › Video) en vez de VRipple. Vale desde el próximo juego."))
                     .font(.caption).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L("Reinstalar todo")).font(.callout)
-                        Text(L("Si Steam o los juegos quedaron mal: el Windows de VRmin y el motor quedan como nuevos, sin volver a bajar los juegos."))
+                        Text(L("Si Steam o los juegos quedaron mal: el Windows de VRipple y el motor quedan como nuevos, sin volver a bajar los juegos."))
                             .font(.caption).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer()
@@ -2361,7 +2361,7 @@ struct SettingsView: View {
                     Button(L("Reinstalar"), role: .destructive) { m.run(L("Reinstalando todo"), "reinstalar.sh") }
                     Button(L("Cancelar"), role: .cancel) {}
                 } message: {
-                    Text(L("Se cierra Steam y se borra el Windows de VRmin con su motor; después se instalan de nuevo (baja varios cientos de MB). Tus juegos, las partidas que guardan en la Mac y los ajustes de VRmin se apartan y vuelven solos. Al final, abrí Steam e iniciá sesión."))
+                    Text(L("Se cierra Steam y se borra el Windows de VRipple con su motor; después se instalan de nuevo (baja varios cientos de MB). Tus juegos, las partidas que guardan en la Mac y los ajustes de VRipple se apartan y vuelven solos. Al final, abrí Steam e iniciá sesión."))
                 }
                 HStack {
                     Text(L("Conexión para jugar")).font(.callout)
@@ -2387,14 +2387,14 @@ struct SettingsView: View {
             }
 
             HStack {
-                Text(L("VRmin Host %@ · en el Quest: VRmin", Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
+                Text(L("VRipple Host %@ · en el Quest: VRipple", Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
                     .font(.caption).foregroundStyle(Theme.text2)
                 Spacer()
                 if let msg = m.updateMsg { Text(msg).font(.caption).foregroundStyle(Theme.text2) }
                 Button(L("Buscar actualizaciones")) { m.checkUpdates(manual: true) }.buttonStyle(Pill())
             }
             // Crédito del proyecto original (lo exige la licencia también en las versiones modificadas)
-            Text("VRmin by thevermin · github.com/thevermin/vrmin · GPL-3.0")
+            Text("Based on VRmin by thevermin · github.com/thevermin/vrmin · modified version · GPL-3.0")
                 .font(.caption).foregroundStyle(Theme.text2)
         }
         .padding(22)
@@ -2441,7 +2441,7 @@ struct VRminHostApp: App {
 
     var body: some Scene {
         // (una sola ventana: con WindowGroup macOS a veces abría dos iguales, al volver a abrir la app o con ⌘N)
-        Window("VRmin Host", id: "main") {
+        Window("VRipple Host", id: "main") {
             ContentView()
                 .environmentObject(model)
                 .frame(minWidth: 820, minHeight: 640)

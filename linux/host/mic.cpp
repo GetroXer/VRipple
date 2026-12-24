@@ -45,9 +45,9 @@ static void micPull(int16_t *out, size_t n) {
 /// Los dos dispositivos virtuales del micrófono, y que sea el de Linux
 static bool micDevices() {
     return paEnsure("module-null-sink", "sink_name=vrmin_mic_in",
-                    "rate=48000 channels=1 channel_map=mono sink_properties='device.description=\"VRmin headset microphone (input)\"'") &&
+                    "rate=48000 channels=1 channel_map=mono sink_properties='device.description=\"VRipple headset microphone (input)\"'") &&
            paEnsure("module-remap-source", "source_name=vrmin_mic",
-                    "master=vrmin_mic_in.monitor channels=1 channel_map=mono source_properties='device.description=\"VRmin headset microphone\"'") &&
+                    "master=vrmin_mic_in.monitor channels=1 channel_map=mono source_properties='device.description=\"VRipple headset microphone\"'") &&
            paTakeDefault(true, "vrmin_mic");
 }
 
@@ -72,14 +72,14 @@ static void micThread() {
         pa_sample_spec ss{PA_SAMPLE_S16LE, 48000, 1};
         pa_buffer_attr ba{(uint32_t)-1, 2400 * 2, (uint32_t)-1, 480 * 2, (uint32_t)-1};
         int err = 0;
-        pa_simple *s = pa_simple_new(nullptr, "VRmin Host", PA_STREAM_PLAYBACK, "vrmin_mic_in", "Headset microphone", &ss, nullptr, &ba, &err);
+        pa_simple *s = pa_simple_new(nullptr, "VRipple Host", PA_STREAM_PLAYBACK, "vrmin_mic_in", "Headset microphone", &ss, nullptr, &ba, &err);
         if (!s) {
             logmsg("[mic] Couldn't open the virtual microphone (%s)", pa_strerror(err));
             ready = false;
             sleepMs(3000);
             continue;
         }
-        logmsg("[mic] Headset microphone → VRmin headset microphone (48 kHz)");
+        logmsg("[mic] Headset microphone → VRipple headset microphone (48 kHz)");
         { std::lock_guard<std::mutex> g(ringLock); rd = wr = count = 0; primed = false; }
         size_t minCount = ring.size();
         uint64_t minSince = nowNs();

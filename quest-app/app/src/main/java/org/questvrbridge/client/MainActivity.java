@@ -33,7 +33,7 @@ public class MainActivity extends Activity implements MenuUi.Host {
             l.setBackgroundColor(Ui.BG);
             l.setPadding(dp(this, 60), dp(this, 60), dp(this, 60), dp(this, 60));
             l.addView(new Ui.Logo(this, 40));
-            android.widget.TextView t = Ui.label(this, I18n.t("No pudimos verificar tu compra de VRmin."), 24, Ui.TEXT, true);
+            android.widget.TextView t = Ui.label(this, I18n.t("No pudimos verificar tu compra de VRipple."), 24, Ui.TEXT, true);
             t.setGravity(android.view.Gravity.CENTER);
             t.setPadding(0, dp(this, 24), 0, dp(this, 8));
             l.addView(t);

@@ -52,7 +52,7 @@ struct PyroGpu {
 private:
     bool fail(const char *what) { sendLog("PyroWave: no disponible en este visor (%s)", what); return false; }
     bool init() {
-        appInfo.pApplicationName = "VRmin"; appInfo.apiVersion = VK_API_VERSION_1_3;
+        appInfo.pApplicationName = "VRipple"; appInfo.apiVersion = VK_API_VERSION_1_3;
         instInfo.pApplicationInfo = &appInfo;
         if (vkCreateInstance(&instInfo, nullptr, &inst) != VK_SUCCESS) return fail("Vulkan");
         uint32_t n = 1;

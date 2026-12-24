@@ -1,3 +1,14 @@
+# VRipple: notice
+
+VRipple is a **modified version** of VRmin, maintained separately. **Based on VRmin by thevermin**:
+https://github.com/thevermin/vrmin. It is not VRmin, and it is not made or endorsed by thevermin.
+
+Modified since December 2026: PyroWave video over the USB-C cable, changes to the picture and the frame pacing on the
+Quest, a new name and icon, and no Windows version. The full list is in the git history. The changes are under the same
+license and terms as VRmin, whose notice follows unchanged.
+
+---
+
 # VRmin: license notice and additional terms
 
 VRmin (VRmin Host for Mac and the VRmin app for Meta Quest)

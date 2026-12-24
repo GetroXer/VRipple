@@ -36,11 +36,11 @@ jobs:
           exit $st
       - uses: actions/upload-artifact@v4
         with:
-          name: VRmin-quest-apk
+          name: VRipple-quest-apk
           path: quest-app/app/build/outputs/apk/release/*.apk
           retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
-          name: VRmin-quest-symbols
+          name: VRipple-quest-symbols
           path: quest-app/app/build/intermediates/merged_native_libs/release/**/libqvbclient.so
           retention-days: 30

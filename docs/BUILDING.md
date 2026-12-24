@@ -1,18 +1,18 @@
-# Building VRmin from source
+# Building VRipple from source
 
 GitHub Actions builds everything on every push (see `.github/workflows`); download the results from the run's
 **Artifacts**. To build yourself:
 
-## VRmin Host (Mac)
+## VRipple Host (Mac)
 
 Needs an Apple Silicon Mac with the Xcode Command Line Tools (`xcode-select --install`).
 
 ```bash
-bash mac/crear_app.sh            # builds "VRmin Host.app", signs it locally and opens it
-bash mac/crear_app.sh --paquete  # ad-hoc signed, packaged as "VRmin Host <version>.zip" for distribution
+bash mac/crear_app.sh            # builds "VRipple Host.app", signs it locally and opens it
+bash mac/crear_app.sh --paquete  # ad-hoc signed, packaged as "VRipple Host <version>.zip" for distribution
 ```
 
-## VRmin (Quest app)
+## VRipple (Quest app)
 
 Needs JDK 17, Gradle 8.9 and the Android SDK (compileSdk 34).
 
@@ -23,6 +23,11 @@ gradle assembleRelease
 
 Without a store key the APK is signed with your local Android debug key. Install it with
 `adb install -r app/build/outputs/apk/release/*.apk`.
+
+### PyroWave (optional video codec)
+
+`bash mac/crear_app.sh` builds the Mac side by itself. For the Quest side, run `bash quest-app/pyrowave/compilar.sh`
+once before `gradle assembleRelease`; without it, the app is built with HEVC and H.264 only.
 
 ## OpenXR runtime (Windows DLL)
 
@@ -45,40 +50,31 @@ command is in `.github/workflows/steamvr-driver.yml`).
 
 ## Engine parts (Wine with msync, DXMT)
 
-VRmin Host installs Gcenx's Wine for macOS and puts two things built by VRmin on top, published with the releases:
+VRipple Host installs Gcenx's Wine for macOS and puts two things built by VRmin on top, published with the releases:
 - **Wine with msync** (`.github/workflows/wine.yml`): `wineserver` and `ntdll.so` from Wine 11.8 with
   `mac/wine/msync.patch`.
 - **DXMT** (`.github/workflows/dxmt.yml`): DirectX 11 → Metal, with VRmin's patches in `mac/dxmt/`.
 
-## VRmin for Windows (beta)
-
-On Linux with mingw-w64 (`g++-mingw-w64-x86-64`, `gcc-mingw-w64-i686`):
-
-```bash
-bash windows/host/build.sh "<output folder>"
-```
-
-## VRmin for Linux (beta)
+## VRipple for Linux (beta)
 
 On Ubuntu 22.04 or newer, with the packages listed in `.github/workflows/linux.yml`:
 
 ```bash
-bash linux/paquete.sh "<output folder>"   # → "VRmin Linux <version>.tar.gz"
+bash linux/paquete.sh "<output folder>"   # → "VRipple Linux <version>.tar.gz"
 ```
 
 ## Project layout
 
 | Folder | What it is |
 |---|---|
-| `mac/app` | VRmin Host (SwiftUI) and the scripts it runs (`recursos/`: engine install, Steam, games) |
+| `mac/app` | VRipple Host (SwiftUI) and the scripts it runs (`recursos/`: engine install, Steam, games) |
 | `mac/renderer` | Renderer and video encoder (Swift + Metal) |
 | `mac/openxr` | The Windows OpenXR runtime that games load inside Wine |
-| `mac/steamvr` | VRmin's SteamVR driver (for the real SteamVR) |
+| `mac/steamvr` | VRipple's SteamVR driver (for the real SteamVR) |
 | `mac/dxmt`, `mac/wine`, `mac/opencomposite` | VRmin's patches to DXMT, Wine and OpenComposite |
 | `mac/server.py`, `mac/web` | Stream server and its web panel |
 | `quest-app` | The Quest app (Java + OpenXR) |
-| `windows` | VRmin for Windows (beta) |
-| `linux` | VRmin for Linux (beta) |
+| `linux` | VRipple for Linux (beta) |
 | `burrow` | Burrow: running Linux ARM64 games on Apple Silicon Macs (in development) |
 
 Code comments and script messages are mostly in Spanish; the apps themselves are in English and Spanish.

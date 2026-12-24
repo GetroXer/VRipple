@@ -257,8 +257,8 @@ void displayCaptureLoop(const DisplayCapture &c) {
         }
         if (!shmImg) XDestroyImage(im);
         if (!ok) {
-            if (c.main) setErr(tr("La pantalla usa un formato de color que VRmin todavía no captura (hace falta color de 24 bits)",
-                                  "The screen uses a color format VRmin can't capture yet (24-bit color is needed)"));
+            if (c.main) setErr(tr("La pantalla usa un formato de color que VRipple todavía no captura (hace falta color de 24 bits)",
+                                  "The screen uses a color format VRipple can't capture yet (24-bit color is needed)"));
             sleepMs(2000);
             continue;
         }
@@ -317,7 +317,7 @@ void deskStart() {
         return;
     }
     if (!getenv("DISPLAY") || !*getenv("DISPLAY")) {
-        setErr(tr("No hay una sesión gráfica: abrí VRmin Host desde el escritorio de la PC", "No graphical session: open VRmin Host from the PC's desktop"));
+        setErr(tr("No hay una sesión gráfica: abrí VRipple Host desde el escritorio de la PC", "No graphical session: open VRipple Host from the PC's desktop"));
         return;
     }
     std::thread([] {

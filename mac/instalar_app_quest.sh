@@ -6,7 +6,7 @@ H="$PWD/herramientas"
 ADB="$H/platform-tools/adb"
 # Si VRmin Host ya instaló adb (Modo Centinela), usar ese mismo: dos adb de versiones distintas se cierran el servidor
 # uno al otro y la primera instalación falla («adb server version doesn't match»)
-DATOS="$(defaults read local.questvrbridge.app dataDir 2>/dev/null)"
+DATOS="$(defaults read local.vripple.app dataDir 2>/dev/null)"
 [ -n "$DATOS" ] && [ -x "$DATOS/herramientas/platform-tools/adb" ] && ADB="$DATOS/herramientas/platform-tools/adb"
 if [ ! -x "$ADB" ]; then
   echo "==> Descargando las herramientas oficiales de Android (adb, ≈15 MB)"
@@ -16,8 +16,8 @@ if [ ! -x "$ADB" ]; then
   xattr -dr com.apple.quarantine "$H" 2>/dev/null
 fi
 # Lo más nuevo de Descargas: el .zip que baja de GitHub o un .apk suelto
-NUEVO=$(ls -t ~/Downloads/VRmin-quest-apk*.zip ~/Downloads/VRmin*.apk ~/Downloads/QuestVRBridge-quest-apk*.zip ~/Downloads/QuestVRBridge*.apk ~/Downloads/app-debug*.apk 2>/dev/null | head -1)
-[ -n "$NUEVO" ] || { echo "No encontré el APK en Descargas. Bajalo de GitHub (Actions → último → VRmin-quest-apk)."; exit 1; }
+NUEVO=$(ls -t ~/Downloads/VRipple-quest-apk*.zip ~/Downloads/VRipple*.apk ~/Downloads/QuestVRBridge-quest-apk*.zip ~/Downloads/QuestVRBridge*.apk ~/Downloads/app-debug*.apk 2>/dev/null | head -1)
+[ -n "$NUEVO" ] || { echo "No encontré el APK en Descargas. Bajalo de GitHub (Actions → último → VRipple-quest-apk)."; exit 1; }
 if [[ "$NUEVO" == *.zip ]]; then
   rm -rf "$H/apk" && mkdir -p "$H/apk" && unzip -q -o "$NUEVO" -d "$H/apk"
   APK=$(ls "$H"/apk/*.apk | head -1)
@@ -41,9 +41,9 @@ if "$ADB" shell pm list packages 2>/dev/null | grep -q "org.questvrbridge.client
   "$ADB" uninstall org.questvrbridge.client >/dev/null 2>&1
 fi
 echo "==> Instalando"
-"$ADB" shell am force-stop com.vrmin.app >/dev/null 2>&1   # (si estaba abierta, se cierra antes de reemplazarla)
+"$ADB" shell am force-stop com.getroxer.vripple >/dev/null 2>&1   # (si estaba abierta, se cierra antes de reemplazarla)
 for intento in 1 2 3; do
-  if "$ADB" install -r "$APK"; then echo "Listo: en el Quest buscala en Biblioteca → Fuentes desconocidas → VRmin"; exit 0; fi
+  if "$ADB" install -r "$APK"; then echo "Listo: en el Quest buscala en Biblioteca → Fuentes desconocidas → VRipple"; exit 0; fi
   echo "   Falló el intento $intento; reintentando…"
   "$ADB" wait-for-device; sleep 2
 done

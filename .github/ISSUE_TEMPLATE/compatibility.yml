@@ -33,7 +33,7 @@ body:
     id: platform
     attributes:
       label: Computer
-      options: [Mac, Windows PC (beta)]
+      options: [Mac, Linux PC (beta)]
     validations:
       required: true
   - type: input
@@ -53,5 +53,5 @@ body:
   - type: input
     id: versions
     attributes:
-      label: VRmin versions
+      label: VRipple versions
       placeholder: "Host 0.40, Quest app 0.70"

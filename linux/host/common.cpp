@@ -20,7 +20,7 @@ std::string dataDir() {
     static std::string d;
     if (d.empty()) {
         const char *x = getenv("XDG_DATA_HOME"), *h = getenv("HOME");
-        d = (x && *x ? x : std::string(h && *h ? h : "/tmp") + "/.local/share") + "/VRmin";
+        d = (x && *x ? x : std::string(h && *h ? h : "/tmp") + "/.local/share") + "/VRipple";
         for (size_t i = 1; i <= d.size(); i++)   // (con las carpetas de antes, si faltan)
             if (i == d.size() || d[i] == '/') mkdir(d.substr(0, i).c_str(), 0755);
     }
@@ -61,7 +61,7 @@ void logmsg(const char *fmt, ...) {
     va_end(ap);
     std::lock_guard<std::mutex> g(g_logLock);
     if (!g_logFile) {
-        std::string p = dataDir() + "/VRmin.log", old = dataDir() + "/VRmin-previous.log";
+        std::string p = dataDir() + "/VRipple.log", old = dataDir() + "/VRipple-previous.log";
         rename(p.c_str(), old.c_str());   // (el de la vez anterior queda aparte)
         g_logFile = fopen(p.c_str(), "w");
     }

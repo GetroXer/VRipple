@@ -36,10 +36,10 @@ int main() {
     // (uno solo a la vez: los puertos del Quest y del juego son los mismos)
     int lock = open((dataDir() + "/host.lock").c_str(), O_RDWR | O_CREAT, 0600);
     if (lock >= 0 && flock(lock, LOCK_EX | LOCK_NB) != 0) {
-        fprintf(stderr, "%s\n", tr("VRmin Host ya está abierto.", "VRmin Host is already open."));
+        fprintf(stderr, "%s\n", tr("VRipple Host ya está abierto.", "VRipple Host is already open."));
         return 1;
     }
-    logmsg("VRmin Host for Linux %s", VRMIN_LINUX_VERSION);
+    logmsg("VRipple Host for Linux %s", VRMIN_LINUX_VERSION);
     loadSettings();
     applySettings();
     questStart();
@@ -49,13 +49,13 @@ int main() {
     audioStart();
     micStart();
     updatesStart();
-    logmsg("%s", tr("Esperando al Quest: abrí VRmin en el visor (misma red Wi-Fi)", "Waiting for the Quest: open VRmin on the headset (same Wi-Fi)"));
+    logmsg("%s", tr("Esperando al Quest: abrí VRipple en el visor (misma red Wi-Fi)", "Waiting for the Quest: open VRipple on the headset (same Wi-Fi)"));
     if (!uiRun(quit)) {   // (vuelve al cerrar la ventana; sin pantalla, enseguida)
         int sig = 0;
         sigwait(&quit, &sig);
     }
     onExit();
-    logmsg("VRmin Host closed");
+    logmsg("VRipple Host closed");
     // (sin los destructores de lo global: los hilos siguen corriendo, y destruir una condition_variable que un hilo
     // espera traba la salida para siempre)
     _exit(0);

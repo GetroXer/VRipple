@@ -1,5 +1,9 @@
 # Third-party notices
 
+VRipple is a modified version of VRmin, not made or endorsed by thevermin. **Based on VRmin by thevermin**:
+https://github.com/thevermin/vrmin. VRipple's source: https://github.com/GetroXer/VRipple. What is said about VRmin below
+applies to VRipple too.
+
 VRmin (VRmin Host and the VRmin Quest app) © 2026 thevermin, licensed under the GNU GPL v3.0 with additional terms
 (see LICENSE and NOTICE.md at https://github.com/thevermin/vrmin).
 

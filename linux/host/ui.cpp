@@ -29,7 +29,7 @@ extern "C" const char vrmin_ui_html[], vrmin_ui_html_end[];
 /// Las últimas líneas del registro (del final de VRmin.log)
 static std::vector<std::string> logTail() {
     std::vector<std::string> out;
-    FILE *f = fopen((dataDir() + "/VRmin.log").c_str(), "rb");
+    FILE *f = fopen((dataDir() + "/VRipple.log").c_str(), "rb");
     if (!f) return out;
     fseek(f, 0, SEEK_END);
     long size = ftell(f), from = size > 65536 ? size - 65536 : 0;
@@ -103,7 +103,7 @@ static std::string handle(const std::string &cmd, const Json &a) {
     if (cmd == "logs" || cmd == "data") { xdgOpen(dataDir()); return "true"; }
     if (cmd == "openUrl") {
         // (solo las páginas de VRmin)
-        for (const char *p : {"https://ko-fi.com/thevermin", "https://github.com/thevermin/"})
+        for (const char *p : {"https://ko-fi.com/thevermin", "https://github.com/thevermin/", "https://github.com/GetroXer/"})
             if (a.str().rfind(p, 0) == 0) { xdgOpen(a.str()); break; }
         return "true";
     }
@@ -133,7 +133,7 @@ bool uiRun(const sigset_t &quit) {
     if (!(x && *x) && !(wl && *wl)) { logmsg("[window] No display: running without a window"); return false; }
     try {
         webview::webview w(false, nullptr);
-        w.set_title("VRmin Host");
+        w.set_title("VRipple Host");
         // (que entre en la pantalla: en pantallas chicas, más chica)
         int ww = 980, wh = 760;
         GdkDisplay *d = gdk_display_get_default();
@@ -167,7 +167,7 @@ bool uiRun(const sigset_t &quit) {
             std::lock_guard<std::mutex> g(winLock);
             if (g_win) g_win->terminate();
         }).detach();
-        logmsg("[window] VRmin Host window open");
+        logmsg("[window] VRipple Host window open");
         w.run();
         { std::lock_guard<std::mutex> g(winLock); g_win = nullptr; }
     } catch (const std::exception &e) {

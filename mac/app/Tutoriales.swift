@@ -15,10 +15,10 @@ struct HostTut: Identifiable {
 }
 
 let HOST_TUTS: [HostTut] = [
-    HostTut(id: "bienvenida", icon: "hand.wave", es: "Bienvenido a VRmin Host", en: "Welcome to VRmin Host", steps: [
-        ("macbook", "VRmin Host es la parte de la Mac: le pasa al Quest tu pantalla, tus ventanas y los juegos VR de Steam.", "VRmin Host is the Mac side: it sends your screen, your windows and Steam VR games to the Quest."),
+    HostTut(id: "bienvenida", icon: "hand.wave", es: "Bienvenido a VRipple Host", en: "Welcome to VRipple Host", steps: [
+        ("macbook", "VRipple Host es la parte de la Mac: le pasa al Quest tu pantalla, tus ventanas y los juegos VR de Steam.", "VRipple Host is the Mac side: it sends your screen, your windows and Steam VR games to the Quest."),
         ("gearshape.2", "Para los juegos, instalá una vez el «Motor de juegos de Windows» y «Steam para Windows» (tarjeta «Para los juegos VR»).", "For games, install the “Windows game engine” and “Steam for Windows” once (the “For VR games” card)."),
-        ("visionpro", "En el Quest, abrí VRmin y elegí esta Mac. No hace falta encender nada acá: se enciende sola.", "On the Quest, open VRmin and pick this Mac. Nothing to turn on here: it starts by itself."),
+        ("visionpro", "En el Quest, abrí VRipple y elegí esta Mac. No hace falta encender nada acá: se enciende sola.", "On the Quest, open VRipple and pick this Mac. Nothing to turn on here: it starts by itself."),
         ("lock.shield", "La primera vez aparece acá un código de 6 números: escribilo en el Quest.", "The first time, a 6-digit code shows up here: type it on the Quest."),
         ("questionmark.circle", "Todas las guías están en el botón «?» de arriba.", "Every guide is under the “?” button at the top."),
     ]),
@@ -30,7 +30,7 @@ let HOST_TUTS: [HostTut] = [
     ]),
     HostTut(id: "conexion", icon: "cable.connector", es: "Wi-Fi o cable", en: "Wi-Fi or cable", steps: [
         ("wifi", "Por Wi-Fi: el Quest y la Mac en la misma red (mejor si la Mac va por cable al router).", "Over Wi-Fi: the Quest and the Mac on the same network (best with the Mac wired to the router)."),
-        ("cable.connector", "Por cable USB-C: más estable y con menos demora. VRmin lo usa solo cuando está conectado.", "Over USB-C cable: steadier, with less delay. VRmin uses it on its own when it's plugged in."),
+        ("cable.connector", "Por cable USB-C: más estable y con menos demora. VRipple lo usa solo cuando está conectado.", "Over USB-C cable: steadier, with less delay. VRipple uses it on its own when it's plugged in."),
         ("switch.2", "«Solo por cable USB-C» obliga a usar el cable (sin cable no se conecta).", "“USB-C cable only” forces the cable (no cable, no connection)."),
     ]),
     HostTut(id: "centinela", icon: "eye", es: "El Modo Centinela", en: "Sentinel Mode", steps: [
@@ -44,11 +44,11 @@ let HOST_TUTS: [HostTut] = [
     HostTut(id: "grabar", icon: "record.circle", es: "Grabar un video", en: "Recording a video", steps: [
         ("record.circle", "«Grabar» en la tarjeta «Grabación» (o en los ajustes rápidos del visor). Otro toque la termina.", "“Record” on the “Recording” card (or in the headset's quick settings). Click again to stop."),
         ("cable.connector", "Con el visor por cable (y las herramientas del Modo Centinela) también se graba lo que ves en el visor.", "With the headset on the cable (and the Sentinel Mode tools) what you see in the headset is recorded too."),
-        ("folder", "Los videos quedan en Películas › VRmin. Van sin sonido.", "Videos go to Movies › VRmin. They have no sound."),
+        ("folder", "Los videos quedan en Películas › VRipple. Van sin sonido.", "Videos go to Movies › VRipple. They have no sound."),
     ]),
     HostTut(id: "problemas", icon: "stethoscope", es: "Si algo no anda", en: "If something isn't working", steps: [
         ("list.bullet.rectangle", "El registro (abajo de todo) cuenta qué está pasando: copialo si pedís ayuda.", "The log (at the very bottom) shows what's going on: copy it if you ask for help."),
-        ("record.circle", "Si el escritorio no se ve en el Quest: Ajustes del Sistema › Privacidad y seguridad › Grabación de pantalla › VRmin Host.", "If the desktop doesn't show on the Quest: System Settings › Privacy & Security › Screen Recording › VRmin Host."),
+        ("record.circle", "Si el escritorio no se ve en el Quest: Ajustes del Sistema › Privacidad y seguridad › Grabación de pantalla › VRipple Host.", "If the desktop doesn't show on the Quest: System Settings › Privacy & Security › Screen Recording › VRipple Host."),
         ("speaker.wave.2", "Sin sonido en el visor: revisá el sonido en los ajustes (el botón de los controles, arriba).", "No sound in the headset: check audio in settings (the sliders button at the top)."),
         ("power", "Si nada responde: «Apagar» y «Encender ahora» en «Conexión».", "If nothing responds: “Turn off” and “Turn on now” under “Connection”."),
     ]),
@@ -142,7 +142,7 @@ struct TutorialSheet: View {
     @State private var off = UserDefaults.standard.bool(forKey: "tutOff")
     private var helpList: some View {
         VStack(alignment: .leading, spacing: 14) {
-            titleRow("questionmark.circle", T("Ayuda", "Help"), T("Guías cortas de VRmin Host", "Short guides for VRmin Host"))
+            titleRow("questionmark.circle", T("Ayuda", "Help"), T("Guías cortas de VRipple Host", "Short guides for VRipple Host"))
             ScrollView {
                 VStack(spacing: 6) {
                     ForEach(HOST_TUTS) { t in

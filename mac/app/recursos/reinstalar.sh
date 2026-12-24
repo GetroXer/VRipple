@@ -24,7 +24,7 @@ apartar "$C/users" users
 say "Juegos y partidas apartados en $R" "Games and saves moved aside to $R"
 
 # 2) Borrar el Windows de VRmin, el motor y lo que se calcula solo (los ajustes de VRmin Host y de cada juego quedan)
-say "Borrando el Windows de VRmin y el motor…" "Deleting VRmin's Windows and the engine…"
+say "Borrando el Windows de VRipple y el motor…" "Deleting VRipple's Windows and the engine…"
 rm -rf "$WINEPREFIX" "$MOTOR" "$P/perfiles/detectado" "$P/lanzando.txt"
 
 # 3) Instalar de nuevo
@@ -43,5 +43,5 @@ devolver steamapps "$STEAMDIR/steamapps"
 devolver userdata "$STEAMDIR/userdata"
 devolver users "$C/users"
 rmdir "$R" 2>/dev/null
-say "Listo: VRmin está como recién instalado, con tus juegos. Abrí Steam e iniciá sesión (la primera vez se actualiza y puede revisar los juegos un rato)." \
-    "Done: VRmin is like freshly installed, with your games. Open Steam and sign in (the first time it updates itself and may check the games for a while)."
+say "Listo: VRipple está como recién instalado, con tus juegos. Abrí Steam e iniciá sesión (la primera vez se actualiza y puede revisar los juegos un rato)." \
+    "Done: VRipple is like freshly installed, with your games. Open Steam and sign in (the first time it updates itself and may check the games for a while)."

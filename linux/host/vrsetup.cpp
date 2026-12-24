@@ -40,7 +40,7 @@ static std::vector<Target> targets() {
     const char *h = getenv("HOME");
     std::string fp = std::string(h ? h : "") + "/.var/app/com.valvesoftware.Steam";
     struct stat st;
-    if (h && *h && stat(fp.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) t.push_back({" (Flatpak Steam)", fp + "/.config", fp + "/.local/share/VRmin"});
+    if (h && *h && stat(fp.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) t.push_back({" (Flatpak Steam)", fp + "/.config", fp + "/.local/share/VRipple"});
     return t;
 }
 
@@ -120,7 +120,7 @@ static void install(const Target &t) {
     if (installFile(src + "/runtime/libvrmin_openxr.so", t.data + "/runtime/libvrmin_openxr.so")) {
         // (con la ruta completa: el de Flatpak la ve igual)
         Json m = Json::object().set("file_format_version", "1.0.0")
-                     .set("runtime", Json::object().set("name", "VRmin").set("library_path", t.data + "/runtime/libvrmin_openxr.so"));
+                     .set("runtime", Json::object().set("name", "VRipple").set("library_path", t.data + "/runtime/libvrmin_openxr.so"));
         if (readFile(t.ourXrJson()) != m.dump() && !writeFile(t.ourXrJson(), m.dump()))
             logmsg("[setup] Couldn't write %s (%s)", t.ourXrJson().c_str(), strerror(errno));
     } else if (!exists(t.ourXrJson())) logmsg("[setup] %s/runtime/libvrmin_openxr.so not found (build it with linux/runtime/build.sh)", src.c_str());
@@ -137,11 +137,11 @@ bool vrSetupActivate() {
     for (const Target &t : targets()) {
         install(t);
         const char *w = t.name.c_str();
-        if (!exists(t.ourXrJson())) { logmsg("[setup] VRmin's OpenXR runtime for Linux isn't installed yet%s: VR games won't use VRmin", w); ok = false; }
-        else if (!setXr(t, true)) { logmsg("[setup] Couldn't make VRmin the active OpenXR runtime%s (%s)", w, strerror(errno)); ok = false; }
-        if (!exists(t.ocDir() + "/bin/linux64/vrclient.so")) { logmsg("[setup] OpenComposite for Linux isn't installed yet%s: SteamVR games won't use VRmin", w); ok = false; }
+        if (!exists(t.ourXrJson())) { logmsg("[setup] VRipple's OpenXR runtime for Linux isn't installed yet%s: VR games won't use VRipple", w); ok = false; }
+        else if (!setXr(t, true)) { logmsg("[setup] Couldn't make VRipple the active OpenXR runtime%s (%s)", w, strerror(errno)); ok = false; }
+        if (!exists(t.ocDir() + "/bin/linux64/vrclient.so")) { logmsg("[setup] OpenComposite for Linux isn't installed yet%s: SteamVR games won't use VRipple", w); ok = false; }
         else if (!setVrpath(t, true)) { logmsg("[setup] Couldn't activate OpenComposite%s", w); ok = false; }
-        logmsg("[setup] OpenXR: %s · OpenComposite: %s%s", xrActive(t) ? "VRmin" : "other", ocActive(t) ? "active" : "no", w);
+        logmsg("[setup] OpenXR: %s · OpenComposite: %s%s", xrActive(t) ? "VRipple" : "other", ocActive(t) ? "active" : "no", w);
     }
     return ok;
 }

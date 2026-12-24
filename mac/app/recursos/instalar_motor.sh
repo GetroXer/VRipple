@@ -174,7 +174,7 @@ cp "$DXMT_DIR/x86_64-unix/winemetal.so" "$W.nuevo" && mv -f "$W.nuevo" "$W"
 rm -rf "$P/dxmt/vrmin-1" "$P/dxmt/vrmin-2"   # (los DXMT de VRmin 0.55 a 0.61)
 
 if [ ! -f "$WINEPREFIX/system.reg" ]; then
-  paso "Creando el Windows de QuestVRBridge (1-2 minutos)" "Creating VRmin's Windows (1-2 minutes)"
+  paso "Creando el Windows de QuestVRBridge (1-2 minutos)" "Creating VRipple's Windows (1-2 minutes)"
   R=0; WINEDEBUG=err+all,warn+module "$WINE" wineboot -i > "$P/logs/wineboot.log" 2>&1 || R=$?
   esperar_wine 180
   # Un Windows bien creado tiene un registro de varios MB: si quedó casi vacío, wineboot falló aunque no lo diga
@@ -192,7 +192,7 @@ elif [ "$(cat "$WINEPREFIX/.wine_usado" 2>/dev/null)" != "$MARCA_MOTOR" ]; then
   echo "$MARCA_MOTOR" > "$WINEPREFIX/.wine_usado"
 fi
 
-paso "Registrando el runtime OpenXR de QuestVRBridge" "Registering VRmin's OpenXR runtime"
+paso "Registrando el runtime OpenXR de QuestVRBridge" "Registering VRipple's OpenXR runtime"
 Q="$WINEPREFIX/drive_c/questvrbridge"
 mkdir -p "$Q"
 cp "$RES/openxr/questvrbridge_openxr.dll" "$RES/openxr/questvrbridge_openxr.json" "$Q/"
@@ -225,7 +225,7 @@ if [ -f "$OC" ]; then
 JSON
   say "OpenComposite instalado (los juegos de SteamVR lo usan sin modificar sus archivos)" "OpenComposite installed (SteamVR games use it without changing their files)"
 else
-  say "AVISO: a VRmin Host le falta OpenComposite. Los juegos de OpenXR andan igual; los de SteamVR/OpenVR no." "WARNING: VRmin Host is missing OpenComposite. OpenXR games still work; SteamVR/OpenVR games don't."
+  say "AVISO: a VRipple Host le falta OpenComposite. Los juegos de OpenXR andan igual; los de SteamVR/OpenVR no." "WARNING: VRipple Host is missing OpenComposite. OpenXR games still work; SteamVR/OpenVR games don't."
 fi
 
 echo

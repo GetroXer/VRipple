@@ -823,7 +823,7 @@ struct StoreView: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.45, execute: w)
             }
             if failed { Text(L("No se pudo buscar. ¿Hay internet?")).font(.callout).foregroundStyle(Theme.amberText) }
-            Text(results.isEmpty ? L("Buscá un juego por su nombre. Instalarlo lo baja en el Steam de VRmin, y aparece en tu Biblioteca y en el Quest.")
+            Text(results.isEmpty ? L("Buscá un juego por su nombre. Instalarlo lo baja en el Steam de VRipple, y aparece en tu Biblioteca y en el Quest.")
                                  : L("Resultados de la tienda de Steam"))
                 .font(.callout).foregroundStyle(Theme.text2)
             ScrollView {
@@ -936,8 +936,8 @@ struct LibraryModePicker: View {
     @EnvironmentObject var m: AppModel
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            option(true, L("Biblioteca de VRmin"), L("MÁS LIVIANA"),
-                   L("VRmin muestra tus juegos, la tienda y las descargas. Steam queda abierto de fondo, sin su ventana, solo para tu sesión y las descargas."))
+            option(true, L("Biblioteca de VRipple"), L("MÁS LIVIANA"),
+                   L("VRipple muestra tus juegos, la tienda y las descargas. Steam queda abierto de fondo, sin su ventana, solo para tu sesión y las descargas."))
             option(false, L("Ventana de Steam"), nil,
                    L("Como siempre: la ventana de Steam para Windows, con todo lo de Steam (amigos, chat, la tienda completa)."))
             Text(L("Podés cambiarlo cuando quieras; tus juegos y partidas no se tocan. Vale la próxima vez que se abre Steam."))

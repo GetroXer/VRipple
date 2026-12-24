@@ -68,10 +68,10 @@ openxr_activo() {
 
 # OpenComposite: el que viene con VRmin Host (compilado por VRmin desde el código de GameNative, ver
 # opencomposite/README.md; GPLv3). Se copia al motor cuando cambia.
-poner_oc() { # archivo-de-VRmin nombre-en-el-motor marca
+poner_oc() { # archivo-de-VRipple nombre-en-el-motor marca
   local f="$RES/opencomposite/$1" sha
   sha="$(shasum -a 256 "$f" 2>/dev/null | cut -d' ' -f1)"
-  [ -n "$sha" ] || { echo "Falta $1 en VRmin Host"; return 0; }
+  [ -n "$sha" ] || { echo "Falta $1 en VRipple Host"; return 0; }
   [ "$(cat "$Q/opencomposite/$3" 2>/dev/null)" = "$sha" ] && return 0
   mkdir -p "$Q/opencomposite/bin"
   cp "$f" "$Q/opencomposite/bin/$2" && echo "$sha" > "$Q/opencomposite/$3" && echo "OpenComposite instalado ($2)"
@@ -140,7 +140,7 @@ PY
 poner_driver_steamvr() {
   local d sha
   for d in "$RES/steamvr/driver_vrmin" "$RES/../../steamvr/driver_vrmin"; do [ -f "$d/bin/win64/driver_vrmin.dll" ] && break; done
-  [ -f "$d/bin/win64/driver_vrmin.dll" ] || { say "Falta el driver de VRmin para SteamVR" "VRmin's SteamVR driver is missing"; return 1; }
+  [ -f "$d/bin/win64/driver_vrmin.dll" ] || { say "Falta el driver de VRipple para SteamVR" "VRipple's SteamVR driver is missing"; return 1; }
   sha="$(shasum -a 256 "$d/bin/win64/driver_vrmin.dll" | cut -d' ' -f1)"
   [ "$(cat "$Q/driver_vrmin/.version" 2>/dev/null)" = "$sha" ] && return 0
   rm -rf "$Q/driver_vrmin" && cp -R "$d" "$Q/driver_vrmin" && echo "$sha" > "$Q/driver_vrmin/.version"
@@ -314,7 +314,7 @@ preparar_runtime() {
       asegurar_64bits
       asegurar_32bits
       echo "openxr" > "$Q/.runtime"
-      echo "Runtime: OpenXR → VRmin · OpenVR → OpenComposite → VRmin"
+      echo "Runtime: OpenXR → VRipple · OpenVR → OpenComposite → VRipple"
       ;;
     steamvr)
       poner_driver_steamvr || return 1
@@ -326,7 +326,7 @@ preparar_runtime() {
         openxr_activo "$STEAMVR_WIN\\steamxr_win64.json" "$STEAMVR_WIN\\steamxr_win32.json" && touch "$Q/.steamxr32"
       fi
       echo "steamvr" > "$Q/.runtime"
-      say "Runtime: SteamVR real con el driver de VRmin (experimental)" "Runtime: real SteamVR with the VRmin driver (experimental)"
+      say "Runtime: SteamVR real con el driver de VRipple (experimental)" "Runtime: real SteamVR with the VRipple driver (experimental)"
       ;;
     plano)
       mkdir -p "$Q/sin_vr"

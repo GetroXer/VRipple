@@ -4,8 +4,8 @@
 #   bash crear_app.sh --paquete  para distribuir: firma «ad hoc» (sin llavero), no la abre, y deja «VRmin Host <versión>.zip»
 cd "$(dirname "$0")"
 PAQUETE=0; [ "$1" = "--paquete" ] && PAQUETE=1
-APP="VRmin Host.app"
-NUEVA="VRmin Host.nueva.app"
+APP="VRipple Host.app"
+NUEVA="VRipple Host.nueva.app"
 VIEJA="QuestVRBridge.app"   # nombre anterior de la app
 R="$NUEVA/Contents/Resources/qvb"
 falla() { cat "$1"; echo ""; echo ">>> Falló la compilación (detalle en $1). Abrí un Issue en GitHub con este detalle."; rm -rf "$NUEVA"; exit 1; }
@@ -30,7 +30,7 @@ rm -rf "$NUEVA"
 mkdir -p "$NUEVA/Contents/MacOS" "$R/web" "$R/openxr"
 cp app/Info.plist "$NUEVA/Contents/Info.plist"
 echo "1/3 Compilando la app..."
-swc app/compilacion.log -O -parse-as-library app/VRminHostApp.swift app/Biblioteca.swift app/Idioma.swift app/Tutoriales.swift app/LogEn.swift -o "$NUEVA/Contents/MacOS/VRminHost" || falla app/compilacion.log
+swc app/compilacion.log -O -parse-as-library app/VRminHostApp.swift app/Biblioteca.swift app/Idioma.swift app/Tutoriales.swift app/LogEn.swift -o "$NUEVA/Contents/MacOS/VRippleHost" || falla app/compilacion.log
 echo "2/3 Compilando el renderizador..."
 swc renderer/compilacion.log -O renderer/main.swift -o "$R/QuestRenderer" || falla renderer/compilacion.log
 # PyroWave (video opcional por el cable USB-C, ver renderer/main.swift). Si no se puede bajar, la app usa HEVC
@@ -40,13 +40,13 @@ echo "3/3 Copiando archivos..."
 xcrun clang -arch x86_64 -arch arm64 -mmacosx-version-min=$MIN_MACOS -O2 -dynamiclib app/recursos/arreglo_errores.c -o "$R/arreglo_errores.dylib" 2> app/compilacion_arreglo.log || falla app/compilacion_arreglo.log
 # Micrófono virtual «VRmin Mic» (BlackHole, ver mic/README.md): entrada visible de 1 canal y una salida oculta
 # donde VRmin Host pone lo que llega del micrófono del visor
-D="$R/VRminMic.driver/Contents"; mkdir -p "$D/MacOS" "$D/Resources"
+D="$R/VRippleMic.driver/Contents"; mkdir -p "$D/MacOS" "$D/Resources"
 xcrun clang -bundle -arch x86_64 -arch arm64 -mmacosx-version-min=$MIN_MACOS -O2 -w \
-  -DkDriver_Name='"VRminMic"' -DkPlugIn_BundleID='"com.thevermin.vrmin.mic"' -DkPlugIn_Icon='"VRminMic.icns"' \
-  -DkHas_Driver_Name_Format=0 -DkDevice_Name='"VRmin Mic"' -DkDevice2_Name='"VRmin Mic (Quest)"' -DkManufacturer_Name='"VRmin"' \
+  -DkDriver_Name='"VRippleMic"' -DkPlugIn_BundleID='"com.getroxer.vripple.mic"' -DkPlugIn_Icon='"VRippleMic.icns"' \
+  -DkHas_Driver_Name_Format=0 -DkDevice_Name='"VRipple Mic"' -DkDevice2_Name='"VRipple Mic (Quest)"' -DkManufacturer_Name='"VRipple"' \
   -DkDevice_HasInput=1 -DkDevice_HasOutput=0 -DkDevice2_HasInput=0 -DkDevice2_HasOutput=1 -DkDevice2_IsHidden=1 \
   -DkNumber_Of_Channels=1 -DkCanBeDefaultSystemDevice=0 \
-  mic/BlackHole.c -framework CoreAudio -framework CoreFoundation -framework Accelerate -o "$D/MacOS/VRminMic" 2> app/compilacion_mic.log || falla app/compilacion_mic.log
+  mic/BlackHole.c -framework CoreAudio -framework CoreFoundation -framework Accelerate -o "$D/MacOS/VRippleMic" 2> app/compilacion_mic.log || falla app/compilacion_mic.log
 cp mic/Info.plist "$D/Info.plist"
 cp app/recursos/*.sh app/recursos/*.py app/recursos/*.json "$R/"
 cp app/recursos/LICENCIAS_DE_TERCEROS.md "$R/"
@@ -88,8 +88,8 @@ for s in 16 32 128 256 512; do
   sips -z $((s*2)) $((s*2)) app/AppIcon.png --out "$I/icon_${s}x${s}@2x.png" >/dev/null
 done
 iconutil -c icns "$I" -o "$NUEVA/Contents/Resources/AppIcon.icns" || echo "Aviso: no se pudo armar el ícono"
-cp "$NUEVA/Contents/Resources/AppIcon.icns" "$R/VRminMic.driver/Contents/Resources/VRminMic.icns" 2>/dev/null || true
-codesign --force --sign - "$R/VRminMic.driver" || { echo "Falló la firma del micrófono"; exit 1; }
+cp "$NUEVA/Contents/Resources/AppIcon.icns" "$R/VRippleMic.driver/Contents/Resources/VRippleMic.icns" 2>/dev/null || true
+codesign --force --sign - "$R/VRippleMic.driver" || { echo "Falló la firma del micrófono"; exit 1; }
 if [ $PAQUETE = 1 ]; then
   # Sin cuenta de desarrollador de Apple: quien la baje la abre con clic derecho → Abrir.
   [ ! -f "$R/libpyrowave-metal.dylib" ] || codesign --force --sign - "$R/libpyrowave-metal.dylib" || { echo "Falló la firma"; exit 1; }
@@ -100,19 +100,19 @@ if [ $PAQUETE = 1 ]; then
   else
     # Con el certificado fijo de VRmin (el mismo de cada versión): así macOS conserva los permisos al actualizar
     bash app/firmar.sh "$NUEVA" "$R/QuestRenderer"
-    codesign -dvv "$NUEVA" 2>&1 | grep -q "Authority=QuestVRBridge Local" || { echo "Falló la firma con el certificado de VRmin"; exit 1; }
+    codesign -dvv "$NUEVA" 2>&1 | grep -q "Authority=VRipple Local" || { echo "Falló la firma con el certificado de VRipple"; exit 1; }
   fi
   # (en una carpeta aparte: la app instalada en esta Mac, con firma local, queda igual y conserva sus permisos)
   T=$(mktemp -d); mv "$NUEVA" "$T/$APP"
   V=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$T/$APP/Contents/Info.plist")
-  ditto -c -k --keepParent "$T/$APP" "VRmin Host $V.zip"; rm -rf "$T"
-  echo "Paquete listo: $(pwd)/VRmin Host $V.zip"
+  ditto -c -k --keepParent "$T/$APP" "VRipple Host $V.zip"; rm -rf "$T"
+  echo "Paquete listo: $(pwd)/VRipple Host $V.zip"
   exit 0
 fi
 # Firma local fija (sin cuenta de desarrollador) para que macOS recuerde los permisos entre compilaciones
 bash app/firmar.sh "$NUEVA" "$R/QuestRenderer"
 # Cerrar la app anterior (con cualquiera de los dos nombres) antes de reemplazarla
-osascript -e 'quit app id "local.questvrbridge.app"' >/dev/null 2>&1; sleep 1
+osascript -e 'quit app id "local.vripple.app"' >/dev/null 2>&1; sleep 1
 rm -rf "$APP" "$VIEJA"
 mv "$NUEVA" "$APP"
 echo "Listo: $(pwd)/$APP  (pesa $(du -sh "$APP" | cut -f1); los datos van aparte)"

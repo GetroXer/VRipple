@@ -258,7 +258,7 @@ final class Loading {
         foot.setOrientation(LinearLayout.HORIZONTAL);
         foot.setGravity(Gravity.CENTER_VERTICAL);
         foot.setPadding(0, dp16, 0, 0);
-        foot.addView(Ui.label(c, "VRmin", 15, Ui.TEXT3, true), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        foot.addView(Ui.label(c, "VRipple", 15, Ui.TEXT3, true), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView back = Ui.pill(c, I18n.t("Volver a la sala"));
         back.setOnClickListener(v -> end());   // (el juego se sigue abriendo: al llegar su imagen se pasa al juego igual)
         foot.addView(back);
@@ -326,12 +326,12 @@ final class Loading {
         "Mantené apretado el botón de Meta para volver a centrar la vista.",
         "Si el juego va lento, bajá la nitidez desde el menú de juego.",
         "Con un cable USB-C entre el Quest y la Mac hay menos demora que por Wi-Fi.",
-        "Podés simular controles de Index o de Vive en los ajustes avanzados de VRmin Host.",
-        "Si un juego se tilda, cerralo con «Forzar cierre» desde VRmin Host.",
+        "Podés simular controles de Index o de Vive en los ajustes avanzados de VRipple Host.",
+        "Si un juego se tilda, cerralo con «Forzar cierre» desde VRipple Host.",
         "La primera vez que abrís un juego tarda más: prepara sus gráficos y después abre más rápido.",
         "Con el Modo Centinela jugás sin ponerte el visor: lo apoyás mirándote y el juego se ve en la Mac (menú de juego › Modo Centinela).",
         "La lista de juegos que funcionan está en las Discusiones de VRmin en GitHub.",
-        "¿Encontraste un problema? Contalo en github.com/thevermin/VRmin/issues",
-        "VRmin es gratis: si te gusta, podés apoyarlo en ko-fi.com/thevermin",
+        "¿Encontraste un problema? Contalo en github.com/GetroXer/VRipple/issues",
+        "VRipple se basa en VRmin: podés apoyar a su autor en ko-fi.com/thevermin",
     };
 }

@@ -22,4 +22,4 @@ fi
 find "$DST" -name '*.original' -print0 | while IFS= read -r -d '' f; do mv -f "$f" "${f%.original}"; say "Restaurado: ${f#$DST/}" "Restored: ${f#$DST/}"; done
 find "$DST" \( -name 'questvrbridge_log.txt' -o -name 'unity_actual.log' -o -name 'unity_anterior.log' -o -name 'unity_crash_*.log' \) -delete
 cp "$ACF" "$STEAMLIB/"
-say "Listo: \"$DIR\" ya está en tu biblioteca de Steam de QuestVRBridge." "Done: \"$DIR\" is now in your VRmin Steam library."
+say "Listo: \"$DIR\" ya está en tu biblioteca de Steam de QuestVRBridge." "Done: \"$DIR\" is now in your VRipple Steam library."

@@ -1,12 +1,12 @@
 name: Something doesn't work
-description: Report a bug or a problem with VRmin Host (Mac or Windows beta) or the Quest app.
+description: Report a bug or a problem with VRipple Host (Mac or Linux beta) or the Quest app.
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for helping make VRmin better! The more details you give, the faster it gets fixed.
-        **Tip:** click **"Something's wrong"** in VRmin Host. It collects the logs into a .zip on your Desktop (no keys or personal data) that you can attach below.
+        Thanks for helping make VRipple better! The more details you give, the faster it gets fixed.
+        **Tip:** click **"Something's wrong"** in VRipple Host. It collects the logs into a .zip on your Desktop (no keys or personal data) that you can attach below.
   - type: textarea
     id: what
     attributes:
@@ -24,7 +24,7 @@ body:
     id: platform
     attributes:
       label: Computer
-      options: [Mac, Windows PC (beta)]
+      options: [Mac, Linux PC (beta)]
     validations:
       required: true
   - type: input
@@ -38,7 +38,7 @@ body:
   - type: input
     id: macos
     attributes:
-      label: macOS version (or Windows version)
+      label: macOS version (or Linux distribution)
       placeholder: "macOS 15.7"
     validations:
       required: true
@@ -52,8 +52,8 @@ body:
   - type: input
     id: versions
     attributes:
-      label: VRmin versions
-      description: VRmin Host's version is at the bottom of its Settings. The Quest app's version is in the "Quest app" row of VRmin Host.
+      label: VRipple versions
+      description: VRipple Host's version is at the bottom of its Settings. The Quest app's version is in the "Quest app" row of VRipple Host.
       placeholder: "Host 0.40, Quest app 0.70"
   - type: dropdown
     id: connection

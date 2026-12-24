@@ -424,12 +424,12 @@ final class MenuUi implements Link.Listener {
         bug.setBackground(Ui.hoverable(ctx, 0, 999, false));
         bug.setClickable(true);
         bug.setOnClickListener(v -> {
-            if (Link.I.state() == null) { Tutorials.confirm(rootView, I18n.t("Algo anda mal"), I18n.t("Conectate a tu Mac primero: el reporte lo arma VRmin Host con los registros de la Mac."), I18n.t("Ir a Conexión"), () -> setTab(TAB_MACS)); return; }
+            if (Link.I.state() == null) { Tutorials.confirm(rootView, I18n.t("Algo anda mal"), I18n.t("Conectate a tu Mac primero: el reporte lo arma VRipple Host con los registros de la Mac."), I18n.t("Ir a Conexión"), () -> setTab(TAB_MACS)); return; }
             Tutorials.confirm(rootView, I18n.t("Algo anda mal"),
-                    I18n.t("VRmin Host junta los registros de la Mac, del visor y de los juegos en un .zip en el Escritorio de la Mac. Mandalo cuando pidas ayuda y contá qué pasó. No incluye claves ni datos personales."),
+                    I18n.t("VRipple Host junta los registros de la Mac, del visor y de los juegos en un .zip en el Escritorio de la Mac. Mandalo cuando pidas ayuda y contá qué pasó. No incluye claves ni datos personales."),
                     I18n.t("Armar el reporte"), () -> {
                         Link.I.send("{\"type\":\"report\"}");
-                        rootView.postDelayed(() -> Tutorials.confirm(rootView, I18n.t("Algo anda mal"), I18n.t("Listo: VRmin Host armó un reporte en el Escritorio de la Mac («VRmin reporte…zip»). Mandalo cuando pidas ayuda y contá qué pasó."), I18n.t("Entendido"), () -> { }), 400);
+                        rootView.postDelayed(() -> Tutorials.confirm(rootView, I18n.t("Algo anda mal"), I18n.t("Listo: VRipple Host armó un reporte en el Escritorio de la Mac («VRipple reporte…zip»). Mandalo cuando pidas ayuda y contá qué pasó."), I18n.t("Entendido"), () -> { }), 400);
                     });
         });
         side.addView(bug, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -438,9 +438,9 @@ final class MenuUi implements Link.Listener {
         footer = Ui.label(ctx, "", 13, Ui.TEXT2, false);
         footer.setPadding(dp(ctx, 10), 0, dp(ctx, 6), dp(ctx, 10));
         side.addView(footer);
-        TextView quitApp = Ui.pill(ctx, I18n.t("Cerrar VRmin"));
+        TextView quitApp = Ui.pill(ctx, I18n.t("Cerrar VRipple"));
         // (sin ícono: con un ícono a la izquierda y el botón a todo lo ancho, el texto queda corrido a la derecha)
-        quitApp.setOnClickListener(v -> Tutorials.confirm(rootView, I18n.t("¿Cerrar VRmin?"),
+        quitApp.setOnClickListener(v -> Tutorials.confirm(rootView, I18n.t("¿Cerrar VRipple?"),
                 I18n.t("La app se cierra del todo. Si hay un juego abierto en la Mac, sigue abierto."), I18n.t("Cerrar"), host::quitApp));
         LinearLayout.LayoutParams qalp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         qalp.bottomMargin = dp(ctx, 8);
@@ -884,7 +884,7 @@ final class MenuUi implements Link.Listener {
         long nowP = android.os.SystemClock.uptimeMillis();
         if (wasPairing) { wasPairing = false; if (Link.I.isConnected() && pairSent.length() == 6) pairOkUntil = nowP + 1600; }
         if (nowP < pairOkUntil) { renderPairedOk(); return; }
-        header(I18n.t("Conexión"), I18n.t("Macs con VRmin Host abierto en tu red Wi-Fi."));
+        header(I18n.t("Conexión"), I18n.t("Macs con VRipple Host abierto en tu red Wi-Fi."));
         // Conexión: a mano, solo por cable (el mismo ajuste que en Ajustes › Conexión)
         toggle(content, null, I18n.t("Solo por cable USB-C"), I18n.t("Los juegos y las pantallas van siempre por el cable (sin Wi-Fi). Sin cable no se conecta."),
                 prefs().getBoolean("cableOnly", false), on -> { prefs().edit().putBoolean("cableOnly", on).apply(); host.setCableOnly(on); });
@@ -894,7 +894,7 @@ final class MenuUi implements Link.Listener {
         if (t != null && !list.isEmpty() && list.stream().noneMatch(m -> m.name.equals(t.name))) list.add(0, t);
         if (list.isEmpty() && t != null) list.add(t);
         if (list.isEmpty()) {
-            TextView e = Ui.label(ctx, I18n.t("Buscando…\n\nAbrí VRmin Host en la Mac. El Quest y la Mac tienen que estar en la misma red."), 17, Ui.TEXT2, false);
+            TextView e = Ui.label(ctx, I18n.t("Buscando…\n\nAbrí VRipple Host en la Mac. El Quest y la Mac tienen que estar en la misma red."), 17, Ui.TEXT2, false);
             e.setPadding(0, dp(ctx, 20), 0, 0);
             content.addView(e);
             return;
@@ -1515,7 +1515,8 @@ final class MenuUi implements Link.Listener {
                 toggle(content, "stats", I18n.t("Indicador de rendimiento"), I18n.t("Cuadros por segundo, Mbps y demora"), prefs().getBoolean("hud", false),
                         on -> { prefs().edit().putBoolean("hud", on).apply(); host.setHud(on); });
             }
-            TextView about = Ui.label(ctx, I18n.t("VRmin ") + version() + I18n.t(" · en la Mac: VRmin Host"), 13, Ui.TEXT3, false);
+            TextView about = Ui.label(ctx, I18n.t("VRipple ") + version() + I18n.t(" · en la Mac: VRipple Host")
+                    + "\nBased on VRmin by thevermin · github.com/thevermin/vrmin · modified version · GPL-3.0", 13, Ui.TEXT3, false);
             about.setPadding(dp(ctx, 6), dp(ctx, 26), 0, 0);
             content.addView(about);
             return;
@@ -1559,7 +1560,7 @@ final class MenuUi implements Link.Listener {
                 break;
             }
             case "lang":
-                pageHeader(I18n.english() ? "Language" : "Idioma", I18n.t("El idioma de VRmin. Algunas ventanas cambian al volver a abrirlas."));
+                pageHeader(I18n.english() ? "Language" : "Idioma", I18n.t("El idioma de VRipple. Algunas ventanas cambian al volver a abrirlas."));
                 choice(content, null, null, new String[]{"English", "Español"}, I18n.english() ? 0 : 1, i -> {
                     I18n.setLang(i == 0 ? "en" : "es");
                     vrButton.setText(I18n.t(host.inVR() ? "Salir de Studio" : "Entrar en Studio"));
@@ -1603,7 +1604,7 @@ final class MenuUi implements Link.Listener {
                 pageHeader(I18n.t("Tu altura"), I18n.t("Para la sala y los juegos."));
                 android.content.SharedPreferences pr = prefs();
                 boolean standing = pr.getInt("posture", pr.getFloat("heightM", 1.75f) <= 0.5f ? 1 : 0) == 1;
-                choice(content, I18n.t("Cómo jugás"), null, new String[]{I18n.t("Sentado\nVRmin te pone a la altura de abajo, como si estuvieras de pie"),
+                choice(content, I18n.t("Cómo jugás"), null, new String[]{I18n.t("Sentado\nVRipple te pone a la altura de abajo, como si estuvieras de pie"),
                                 I18n.t("De pie\nTu altura real (la que mide el visor)")}, standing ? 1 : 0,
                         i -> { pr.edit().putInt("posture", i).apply(); host.setHeight(effectiveHeight()); }, true);
                 {
@@ -1680,13 +1681,13 @@ final class MenuUi implements Link.Listener {
 
             case "hands":
                 pageHeader(I18n.t("Manos"), I18n.t("Cómo se ven tus manos y tus controles en la sala."));
-                toggle(content, null, I18n.t("Seguimiento de manos"), I18n.t("Apagado, VRmin usa solo los controles: no sigue tus manos, ni sus gestos, ni el menú en la mano."),
+                toggle(content, null, I18n.t("Seguimiento de manos"), I18n.t("Apagado, VRipple usa solo los controles: no sigue tus manos, ni sus gestos, ni el menú en la mano."),
                         prefs().getBoolean("handTracking", true), on -> { prefs().edit().putBoolean("handTracking", on).apply(); host.setHandTracking(on); });
                 toggle(content, null, I18n.t("Ver tus manos reales"), I18n.t("Con los controles se ven los controles; sin controles, tus manos (nunca las dos cosas a la vez)"),
                         prefs().getBoolean("realHands", true), on -> { prefs().edit().putBoolean("realHands", on).apply(); host.setRealHands(on); });
                 noteMore(content, I18n.t("Puede bajar un poco el rendimiento."), I18n.t("Ver tus manos reales"),
                         I18n.t("Ver tus manos reales puede bajar un poco el rendimiento. Si notás tirones, apagalo.") + "\n\n"
-                                + I18n.t("Para que el borde de tus manos se vea suave, VRmin usa las cámaras del visor (te pide permiso una vez). Sin ese permiso se ven con el borde marcado."));
+                                + I18n.t("Para que el borde de tus manos se vea suave, VRipple usa las cámaras del visor (te pide permiso una vez). Sin ese permiso se ven con el borde marcado."));
                 block(content).addView(slider(I18n.t("Color de las manos"), "handSat", 50, p -> host.setHandColor(p / 50f * 0.8f)));
                 block(content).addView(slider(I18n.t("Suavidad del borde"), "edgeSoft", 60, p -> host.setEdgeSoft(p / 100f)));
                 toggle(content, null, I18n.t("Abrir el menú mirando la mano"), I18n.t("Mirá el borde de la mano, del lado del meñique, durante un momento"),
@@ -1971,7 +1972,7 @@ final class MenuUi implements Link.Listener {
         }
         JSONArray games = st.optJSONArray("games");
         int n = games == null ? 0 : games.length();
-        if (n == 0) { content.addView(Ui.label(ctx, I18n.t("No hay juegos instalados en el Steam de VRmin Host."), 16, Ui.TEXT2, false)); return; }
+        if (n == 0) { content.addView(Ui.label(ctx, I18n.t("No hay juegos instalados en el Steam de VRipple Host."), 16, Ui.TEXT2, false)); return; }
         // Un juego ya abierto en la Mac (por ejemplo, después de cambiar la calidad): volver a él o cerrarlo
         if (st.optBoolean("game")) {
             String gn = st.optString("gameName");

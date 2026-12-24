@@ -4,10 +4,10 @@
 # (ni a rechazar en silencio) los permisos de Grabación de pantalla y Accesibilidad.
 # Uso: firmar.sh <ruta a «VRmin Host.app»> <ejecutable extra a firmar>
 APP="$1"; EXTRA="$2"
-NOMBRE="QuestVRBridge Local"
-BUNDLE="local.questvrbridge.app"
+NOMBRE="VRipple Local"
+BUNDLE="local.vripple.app"
 LLAVERO="$HOME/Library/Keychains/login.keychain-db"
-MARCA="$HOME/Library/Application Support/QuestVRBridge/firma_fija"
+MARCA="$HOME/Library/Application Support/QuestVRBridge/firma_vripple"
 
 tiene_identidad() { security find-identity -p codesigning "$LLAVERO" 2>/dev/null | grep -q "\"$NOMBRE\""; }
 

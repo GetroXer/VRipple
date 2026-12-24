@@ -14,8 +14,8 @@ if [ "$1" = "--cerrar" ]; then
 fi
 motor_listo || { say "Primero instalá el motor." "Install the engine first."; exit 1; }
 [ -f "$STEAMLIB/common/SteamVR/bin/win64/vrstartup.exe" ] || {
-  say "SteamVR no está instalado en el Steam de VRmin: buscalo en la biblioteca de Steam (en Herramientas) e instalalo." \
-      "SteamVR isn't installed in VRmin's Steam: find it in Steam's library (under Tools) and install it."; exit 1; }
+  say "SteamVR no está instalado en el Steam de VRipple: buscalo en la biblioteca de Steam (en Herramientas) e instalalo." \
+      "SteamVR isn't installed in VRipple's Steam: find it in Steam's library (under Tools) and install it."; exit 1; }
 # Steam cerrado: se abre primero (SteamVR toma de él tu biblioteca) y se espera a que cargue, como al elegir un juego
 # en el Quest. Tarda alrededor de un minuto
 if ! steam_abierto; then
@@ -51,8 +51,8 @@ for i in $(seq 1 40); do
   if nuevo 2>/dev/null | grep -q 'CreateSharedFrameInfoConstantBuffer'; then
     disown -a 2>/dev/null   # (sin el «Terminated» de bash por el vrstartup que abrió abrir_steamvr)
     cerrar_steamvr
-    say "La pantalla de SteamVR no arrancó: necesita un motor de DirectX (DXMT) más nuevo que el instalado, que llega con una versión nueva de VRmin. SteamVR cerrado." \
-        "SteamVR's display couldn't start: it needs a newer DirectX engine (DXMT) than the one installed, which comes with a newer VRmin version. SteamVR closed."
+    say "La pantalla de SteamVR no arrancó: necesita un motor de DirectX (DXMT) más nuevo que el instalado, que llega con una versión nueva de VRipple. SteamVR cerrado." \
+        "SteamVR's display couldn't start: it needs a newer DirectX engine (DXMT) than the one installed, which comes with a newer VRipple version. SteamVR closed."
     exit 1
   fi
 done

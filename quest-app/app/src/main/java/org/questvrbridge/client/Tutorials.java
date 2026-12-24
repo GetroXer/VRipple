@@ -46,7 +46,7 @@ final class Tutorials {
 
     static final Tut[] ALL = {
             // ---------------------------------------------------------------- primeros pasos
-            new Tut("modos", "studio", "start", "Los modos de VRmin", "VRmin's modes", new String[][]{
+            new Tut("modos", "studio", "start", "Los modos de VRipple", "VRipple's modes", new String[][]{
                     s("panel", "Modo Panel: tu Mac en ventanas del Quest, como cualquier ventana de Meta. La usás junto a otras apps y juegos (por ejemplo, con un video o el navegador al lado).", "Panel Mode: your Mac in Quest windows, like any other Meta window. Use it alongside other apps and games (say, next to a video or the browser)."),
                     s("studio", "Modo Studio: una sala inmersiva (o tu cuarto real) con las pantallas de la Mac del tamaño que quieras.", "Studio Mode: an immersive room (or your real room) with your Mac's screens at any size."),
                     s("gamepad", "Modo Juego: los juegos VR de Steam corren en la Mac y los jugás en el visor.", "Game Mode: Steam VR games run on the Mac and you play them in the headset."),
@@ -54,7 +54,7 @@ final class Tutorials {
                     s("help", "Todos los tutoriales están en «Ayuda», cuando los quieras ver de nuevo.", "Every tutorial is in “Help” whenever you want to see it again."),
             }),
             new Tut("conectar", "laptop", "start", "Conectar tu Mac", "Connecting your Mac", new String[][]{
-                    s("laptop", "Abrí VRmin Host en la Mac.", "Open VRmin Host on the Mac."),
+                    s("laptop", "Abrí VRipple Host en la Mac.", "Open VRipple Host on the Mac."),
                     s("cable", "El Quest y la Mac en la misma red Wi-Fi, o unidos con un cable USB-C (más estable y con menos demora).", "The Quest and the Mac on the same Wi-Fi, or joined by a USB-C cable (steadier, with less delay)."),
                     s("check", "Elegí tu Mac en «Conexión». La primera vez, escribí el código de 6 números que aparece en la Mac.", "Pick your Mac in “Connection”. The first time, type the 6-digit code shown on the Mac."),
             }),
@@ -66,7 +66,7 @@ final class Tutorials {
             }),
             new Tut("barra", "menu", "screens", "Los botones de cada pantalla", "Each screen's buttons", new String[][]{
                     s("bulb", "Arriba a la izquierda, lo de la ventana:", "Top left, the window itself:"),
-                    s("menu", "Abre o cierra el menú de VRmin.", "Opens or closes the VRmin menu."),
+                    s("menu", "Abre o cierra el menú de VRipple.", "Opens or closes the VRipple menu."),
                     s("keyboard", "Teclado virtual.", "Virtual keyboard."),
                     s("laser", "El láser toca esta pantalla. Apagado, el láser la atraviesa sin hacer clic (sus botones se siguen usando): útil para usar el mouse de la Mac.", "The laser touches this screen. When off, the laser passes through without clicking (its buttons still work): handy for using the Mac's mouse."),
                     s("lock", "Fijar a tu vista: la pantalla te sigue cuando girás la cabeza.", "Pin to your view: the screen follows you when you turn your head."),
@@ -123,7 +123,7 @@ final class Tutorials {
             }),
             // ---------------------------------------------------------------- juegos
             new Tut("juego_abrir", "gamepad", "games", "Abrir un juego", "Opening a game", new String[][]{
-                    s("gamepad", "En «Juegos» tocá la portada. VRmin pasa solo al Modo Juego.", "In “Games”, tap the cover. VRmin switches to Game Mode by itself."),
+                    s("gamepad", "En «Juegos» tocá la portada. VRipple pasa solo al Modo Juego.", "In “Games”, tap the cover. VRipple switches to Game Mode by itself."),
                     s("bulb", "La primera vez un juego puede tardar en abrir: la Mac lo está preparando.", "The first launch can take a while: the Mac is getting the game ready."),
                     s("sliders", "La calidad (resolución, Hz y Mbps) está en Ajustes › Juegos VR y en el menú del juego.", "Quality (resolution, Hz and Mbps) is in Settings › VR games and in the game menu."),
             }),
@@ -142,7 +142,7 @@ final class Tutorials {
             new Tut("centinela", "eye", "sentinel", "El Modo Centinela", "Sentinel Mode", new String[][]{
                     s("eye", "Jugá juegos VR sin ponerte el visor: queda apoyado mirándote, sigue tus controles con sus cámaras y el juego se ve en la pantalla de la Mac. Ideal para jugar sentado, para partidas largas o para mostrarle el juego a otros.", "Play VR games without wearing the headset: it sits facing you, tracks your controllers with its cameras, and the game shows on the Mac's screen. Great for playing seated, long sessions, or showing the game to others."),
                     s("cable", "Conectá el visor a la Mac con un cable USB-C.", "Connect the headset to the Mac with a USB-C cable."),
-                    s("laptop", "La primera vez: en VRmin Host, «Modo Centinela» › «Instalar» (necesita el modo desarrollador; el «?» de ahí explica cómo). Así la pantalla del visor no se apaga.", "The first time: in VRmin Host, “Sentinel Mode” › “Install” (needs developer mode; the “?” there explains how). That keeps the headset's display on."),
+                    s("laptop", "La primera vez: en VRipple Host, «Modo Centinela» › «Instalar» (necesita el modo desarrollador; el «?» de ahí explica cómo). Así la pantalla del visor no se apaga.", "The first time: in VRipple Host, “Sentinel Mode” › “Install” (needs developer mode; the “?” there explains how). That keeps the headset's display on."),
                     s("display", "Dónde ponerlo: encima del monitor, apuntando un poco hacia abajo, es lo mejor para jugar sentado. Para jugar parado, en un estante o trípode a la altura de la cabeza, a 1–2 m.", "Where to put it: on top of the monitor, tilted slightly down, is best for playing seated. For standing, on a shelf or tripod at head height, 1–2 m away."),
                     s("bulb", "Que te vea las manos todo el tiempo: buena luz y nada delante de los controles.", "Make sure it always sees your hands: good light and nothing in front of the controllers."),
                     s("recenter", "Centrar el juego: mirá al visor con los controles delante del pecho y mantené el botón de menú izquierdo.", "Center the game: face the headset with the controllers in front of your chest and hold the left menu button."),
@@ -152,9 +152,9 @@ final class Tutorials {
             }),
             // ---------------------------------------------------------------- grabar
             new Tut("grabar", "record", "rec", "Grabar un video", "Recording a video", new String[][]{
-                    s("record", "Tocá «Grabar» en los ajustes rápidos, o en la tarjeta «Grabación» de VRmin Host. Otro toque la termina.", "Tap “Record” in quick settings, or on the “Recording” card in VRmin Host. Tap again to stop."),
+                    s("record", "Tocá «Grabar» en los ajustes rápidos, o en la tarjeta «Grabación» de VRipple Host. Otro toque la termina.", "Tap “Record” in quick settings, or on the “Recording” card in VRipple Host. Tap again to stop."),
                     s("cable", "Con el visor conectado por cable se graba también lo que ves en el visor; si no, solo la Mac.", "With the headset on the cable, what you see in the headset is recorded too; otherwise only the Mac."),
-                    s("laptop", "Los videos quedan en Películas › VRmin, en la Mac. Van sin sonido.", "Videos go to Movies › VRmin on the Mac. They have no sound."),
+                    s("laptop", "Los videos quedan en Películas › VRipple, en la Mac. Van sin sonido.", "Videos go to Movies › VRipple on the Mac. They have no sound."),
                     s("bulb", "La grabación del visor sale con los dos ojos lado a lado: para un video, recortá uno.", "The headset recording has both eyes side by side: crop one for a video."),
             }),
     };
@@ -388,7 +388,7 @@ final class Tutorials {
         Context c = root.getContext();
         boolean en = I18n.english();
         LinearLayout card = sheet(root, TAG_HELP);
-        titleRow(card, "help", en ? "Help" : "Ayuda", en ? "Short guides for everything in VRmin" : "Guías cortas de todo VRmin");
+        titleRow(card, "help", en ? "Help" : "Ayuda", en ? "Short guides for everything in VRipple" : "Guías cortas de todo VRipple");
         LinearLayout list = new LinearLayout(c);
         list.setOrientation(LinearLayout.VERTICAL);
         for (String[] g : GROUPS) {

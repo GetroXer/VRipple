@@ -282,7 +282,7 @@ void gameStart() {
         a.sin_port = htons(9002);
         a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
         if (bind(ls, (sockaddr *)&a, sizeof a) != 0 || listen(ls, 8) != 0) {
-            logmsg("ERROR: couldn't open port 9002 for the game (is another VRmin Host open?)");
+            logmsg("ERROR: couldn't open port 9002 for the game (is another VRipple Host open?)");
             return;
         }
         while (true) {
@@ -300,7 +300,7 @@ void gameStart() {
                 total = (int)clients.size();
             }
             openConns++;
-            logmsg("[game] A game connected to VRmin (open connections: %d)", total);
+            logmsg("[game] A game connected to VRipple (open connections: %d)", total);
             {
                 std::lock_guard<std::mutex> g(cLock);
                 sendTo(c, configLine(false));

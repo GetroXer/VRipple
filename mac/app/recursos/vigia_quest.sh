@@ -6,7 +6,7 @@ source "$(dirname "$0")/entorno.sh"
 exec > >(tee "$P/logs/vigia.log") 2>&1
 echo "== $(date '+%d/%m %H:%M:%S') · Mac: $1"
 ADB="$P/herramientas/platform-tools/adb"
-[ -x "$ADB" ] || { say "Faltan las herramientas del Modo Centinela: tocá «Instalar» en VRmin Host" "The Watch Mode tools are missing: click “Install” in VRmin Host"; exit 1; }
+[ -x "$ADB" ] || { say "Faltan las herramientas del Modo Centinela: tocá «Instalar» en VRipple Host" "The Watch Mode tools are missing: click “Install” in VRipple Host"; exit 1; }
 "$ADB" start-server >/dev/null 2>&1
 ST="$("$ADB" devices | awk 'NR>1 && $2!="" {print $2; exit}')"
 case "$ST" in
@@ -19,13 +19,13 @@ say "Despertando el visor…" "Waking the headset…"
 # que no se apague sin tenerlo puesto (el Modo Centinela lo vuelve a la normalidad al terminar)
 "$ADB" shell am broadcast -a com.oculus.vrpowermanager.prox_close >/dev/null 2>&1
 sleep 1
-say "Abriendo VRmin en el Modo Centinela…" "Opening VRmin in Watch Mode…"
+say "Abriendo VRipple en el Modo Centinela…" "Opening VRipple in Watch Mode…"
 # (adb shell junta todo en una línea para el visor: el nombre de la Mac va entre comillas, con sus espacios)
 Q="$(printf "%s" "$1" | sed "s/'/'\\\\''/g")"
-OUT="$("$ADB" shell am start -n com.vrmin.app/org.questvrbridge.client.VrActivity --es mac "'$Q'" --ez vigia true 2>&1)"
+OUT="$("$ADB" shell am start -n com.getroxer.vripple/org.questvrbridge.client.VrActivity --es mac "'$Q'" --ez vigia true 2>&1)"
 echo "$OUT"
 if echo "$OUT" | grep -q "^Error"; then
-  say "No se pudo abrir VRmin en el visor (arriba está lo que contestó el visor)" "Couldn't open VRmin on the headset (see the headset's answer above)"; exit 1
+  say "No se pudo abrir VRipple en el visor (arriba está lo que contestó el visor)" "Couldn't open VRipple on the headset (see the headset's answer above)"; exit 1
 fi
 say "Listo: dejá el visor apoyado mirándote, a la altura del pecho, y abrí un juego con «Jugar»." \
     "Done: leave the headset resting facing you at chest height, and open a game with “Play”."

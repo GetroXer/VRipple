@@ -27,23 +27,23 @@ fi
 
 # VRmin Host, el runtime y OpenComposite
 VRMIN_FFMPEG_STATIC=1 PKG_CONFIG_PATH="$ff/lib/pkgconfig" bash "$here/host/build.sh"
-pkg="$out/VRmin Linux"
+pkg="$out/VRipple Linux"
 rm -rf "$pkg"; mkdir -p "$pkg"
 cp "$here/host/build/vrmin-host" "$pkg/"
 bash "$here/runtime/build.sh" "$pkg"
 bash "$here/opencomposite/build.sh" "$pkg"
 cp "$here/../LICENSE" "$pkg/LICENSE.txt"
 cat > "$pkg/README.txt" <<EOF
-VRmin for Linux $v (beta)
+VRipple for Linux $v (beta)
 
 Open it with:  ./vrmin-host
-Then open VRmin on the Quest (same Wi-Fi). VR games from Steam (with Proton) use VRmin while VRmin Host is open;
+Then open VRipple on the Quest (same Wi-Fi). VR games from Steam (with Proton) use VRipple while VRipple Host is open;
 when you close it, your VR settings go back to how they were.
 
 It needs (most desktops already have them): WebKitGTK 4.1, PulseAudio or PipeWire, X11 (on Wayland the desktop
 view isn't available yet) and, for the video, a GPU with VA-API (AMD, Intel) or NVENC (NVIDIA, driver 520 or newer).
 On Ubuntu/Debian:  sudo apt install libwebkit2gtk-4.1-0 libpulse0 libva2 libva-drm2 libva-x11-2
-Log: ~/.local/share/VRmin/VRmin.log
+Log: ~/.local/share/VRipple/VRipple.log
 EOF
-(cd "$out" && tar -czf "VRmin Linux $v.tar.gz" "VRmin Linux")
-echo "$out/VRmin Linux $v.tar.gz"
+(cd "$out" && tar -czf "VRipple Linux $v.tar.gz" "VRipple Linux")
+echo "$out/VRipple Linux $v.tar.gz"

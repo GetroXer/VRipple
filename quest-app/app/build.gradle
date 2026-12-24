@@ -15,7 +15,7 @@ android {
     compileSdk 34
     defaultConfig {
         // Identificador en la tienda de Meta (queda fijo para siempre una vez publicado)
-        applicationId 'com.vrmin.app'
+        applicationId 'com.getroxer.vripple'
         minSdk 29
         targetSdk 34   // (la tienda de Meta lo pide para las apps creadas desde marzo de 2026)
         versionCode 87
@@ -53,7 +53,7 @@ android {
         release { debuggable false; minifyEnabled false; signingConfig claveTienda ? signingConfigs.tienda : (hayFija ? signingConfigs.fija : signingConfigs.debug) }
     }
     applicationVariants.all { v ->
-        v.outputs.all { outputFileName = "VRmin-${v.versionName}${v.buildType.name == 'release' ? '' : '-prueba'}.apk" }
+        v.outputs.all { outputFileName = "VRipple-${v.versionName}${v.buildType.name == 'release' ? '' : '-prueba'}.apk" }
     }
     packagingOptions { jniLibs { useLegacyPackaging true } }
     // La revisión automática de Android para versiones de distribución no aplica a una app de visor (pantalla virtual, sin teléfono)

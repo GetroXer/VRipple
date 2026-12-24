@@ -404,7 +404,7 @@ static void usbSwitchLater() {
             sendLog("Cable USB-C: la Mac contesta por el cable; me paso del Wi-Fi al cable");
             shutdown(fd, SHUT_RDWR);
             sleep(4);
-        } else if (++fails % 15 == 1) sendLog("Cable USB-C: hay red por el cable pero la Mac no contesta por ahí (¿VRmin Host abierta?)");
+        } else if (++fails % 15 == 1) sendLog("Cable USB-C: hay red por el cable pero la Mac no contesta por ahí (¿VRipple Host abierta?)");
     }
     running = false;
 }
