@@ -20,5 +20,5 @@ done
   -DCMAKE_BUILD_TYPE=Release -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=29 > build/cmake.log
 "$CMAKE/ninja" -C build/android pyrowave-shared > build/ninja.log || { tail -30 build/ninja.log; exit 1; }
 mkdir -p salida/jni/arm64-v8a; cp build/android/libpyrowave-shared.so salida/jni/arm64-v8a/; cp $F/pyrowave.h salida/
-cp -R $F/Granite/third_party/khronos/vulkan-headers/include/ salida/   # (las del NDK son más viejas que las que pide pyrowave.h)
+cp -R $F/Granite/third_party/khronos/vulkan-headers/include/. salida/   # (las del NDK son más viejas que las que pide pyrowave.h)
 echo "Listo: $(pwd)/salida"

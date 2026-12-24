@@ -17,6 +17,10 @@ jobs:
         env: { KS: "${{ secrets.VRMIN_KEYSTORE_B64 }}" }
         run: |
           if [ -n "$KS" ]; then echo "$KS" | base64 -d > "$RUNNER_TEMP/tienda.jks"; echo "VRMIN_KEYSTORE=$RUNNER_TEMP/tienda.jks" >> "$GITHUB_ENV"; echo "Firma de la tienda: sí"; else echo "Firma de la tienda: no (firma fija de prueba)"; fi
+      - name: PyroWave (video por el cable), con el NDK y el CMake que usa Gradle
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;26.1.10909125" "cmake;3.22.1" > /dev/null
+          ANDROID_NDK_HOME= bash quest-app/pyrowave/compilar.sh
       - name: Compilar APK
         working-directory: quest-app
         shell: bash
@@ -34,6 +38,11 @@ jobs:
             grep -E "error:|\.java:[0-9]+: error|What went wrong" -A2 build.log | head -60 | while IFS= read -r l; do echo "::error::$l"; done
           fi
           exit $st
+      - name: Que PyroWave esté adentro
+        run: |
+          for apk in quest-app/app/build/outputs/apk/release/*.apk; do
+            unzip -l "$apk" | grep -q 'lib/arm64-v8a/libpyrowave-shared.so' || { echo "::error::$apk no trae PyroWave"; exit 1; }
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: VRipple-quest-apk
