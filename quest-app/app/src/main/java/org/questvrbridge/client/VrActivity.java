@@ -817,6 +817,10 @@ public class VrActivity extends NativeActivity implements MenuUi.Host {
                 b.append(I18n.t("FPS visor (")).append(android.os.Build.MODEL).append("): ").append(o.optInt("pantalla", o.optInt("visor"))).append(" fps");
                 if (o.optBoolean("generando")) b.append(I18n.t(" · con cuadros generados"));
                 b.append(o.optBoolean("usb") ? I18n.t("\nCable USB  ") : I18n.t("\nWi-Fi  ")).append(String.format(java.util.Locale.US, "%.1f", o.optDouble("mbps"))).append(I18n.t(" Mbps"));
+                // Con qué se descomprime de verdad el video del juego (puede no ser lo elegido: PyroWave va solo por el cable)
+                String codec = o.optString("codec");
+                if (o.optBoolean("enJuego") && !codec.isEmpty())
+                    b.append(I18n.t("\nDecodificador  ")).append(codec).append(" · ").append(o.optInt("vw")).append("×").append(o.optInt("vh"));
                 // Tiempos de cada etapa en la Mac (para saber qué limita y cuánto margen queda)
                 org.json.JSONObject pf = st != null ? st.optJSONObject("perf") : null;
                 if (o.optBoolean("enJuego") && pf != null && pf.has("hz")) {
@@ -846,7 +850,7 @@ public class VrActivity extends NativeActivity implements MenuUi.Host {
     @Override public void setHud(boolean on) {
         if (on == (hud != null)) return;
         if (on) {
-            hud = createPanel(HUD_ID, 640, 190, 0.64f, false);   // (más alto: con los tiempos de la Mac)
+            hud = createPanel(HUD_ID, 640, 216, 0.64f, false);   // (más alto: con los tiempos de la Mac)
             if (hud == null) return;
             nativeSetHud(HUD_ID);
             Context c = hud.pres.getContext();

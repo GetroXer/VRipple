@@ -429,8 +429,11 @@ enum GpuShare {
     }
 }
 let FPS = Int(env["VR_FPS"] ?? "") ?? 72
-let BITRATE = (Int(env["VR_MBPS"] ?? "") ?? 25) * 1_000_000
+let MBPS = Int(env["VR_MBPS"] ?? "") ?? 25
+/// Para HEVC y H.264. Más de 300 solo se elige para PyroWave: si al final no se puede usar (Wi-Fi), va un valor razonable
+let BITRATE = (MBPS > 300 ? 100 : MBPS) * 1_000_000
 /// Códec del video de los juegos: HEVC (H.265, por defecto) o H.264 (VR_CODEC=h264). Si la Mac no puede HEVC, se usa H.264.
+/// Con VR_CODEC=pyrowave, HEVC queda para cuando no se puede usar PyroWave (ver PyroWave).
 var CODEC_HEVC = (env["VR_CODEC"] ?? "hevc") != "h264"
 /// Los ajustes generales de los juegos (los de «Todos los juegos»). Los que corren ahora (VR_EYE…) pueden ser los de un juego.
 let GEN_EYE = Int(env["VR_GEN_EYE"] ?? "") ?? Int(env["VR_EYE"] ?? "") ?? 1024
@@ -582,6 +585,128 @@ final class Link {
     }
 }
 
+// MARK: - PyroWave
+/// Códec PyroWave (https://github.com/Themaister/pyrowave, MIT): la GPU comprime cada cuadro sola en unos pocos ms, a
+/// cambio de usar muchos más Mbps que HEVC. Por eso es opcional (VR_CODEC=pyrowave) y solo por el cable USB-C, con una
+/// app del Quest que lo entienda; si no, sigue HEVC. La biblioteca se abre al usarla: sin ella, VRmin anda igual.
+final class PyroWave {
+    static let shared: PyroWave? = env["VR_CODEC"] == "pyrowave" ? PyroWave() : nil
+
+    // Las mismas estructuras que pyrowave_metal.h
+    private struct CreateInfo { var device: OpaquePointer?; var width: Int32; var height: Int32; var chroma: Int32 }
+    private struct Input { var planes: (UnsafeMutableRawPointer?, UnsafeMutableRawPointer?, UnsafeMutableRawPointer?) }
+    private struct Packet { var offset = 0, size = 0 }
+    private typealias VersionFn = @convention(c) (UnsafeMutablePointer<UInt32>, UnsafeMutablePointer<UInt32>, UnsafeMutablePointer<UInt32>) -> Void
+    private typealias DeviceFn = @convention(c) (UnsafeMutablePointer<OpaquePointer?>) -> Int32
+    private typealias CreateFn = @convention(c) (UnsafeRawPointer, UnsafeMutablePointer<OpaquePointer?>) -> Int32
+    private typealias EncodeFn = @convention(c) (OpaquePointer, UnsafeRawPointer, UnsafeRawPointer) -> Int32
+    private typealias PacketizeFn = @convention(c) (OpaquePointer, UnsafeMutableRawPointer, Int, UnsafeMutablePointer<Int>, UnsafeMutableRawPointer, Int) -> Int32
+
+    private let encodeGpu: EncodeFn, packetize: PacketizeFn
+    private let encoder: OpaquePointer
+    private let queue: MTLCommandQueue, toNV12: MTLComputePipelineState
+    private let nv12: CVPixelBuffer, planes: [MTLTexture]
+    private var texCache: CVMetalTextureCache
+    private var out = [UInt8]()
+    private let lock = NSLock()
+
+    private init?() {
+        let path = URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent().appendingPathComponent("libpyrowave-metal.dylib").path
+        guard let h = dlopen(path, RTLD_NOW | RTLD_LOCAL) else { print("PyroWave: no se pudo abrir la biblioteca; sigo con HEVC"); return nil }
+        guard let v = dlsym(h, "pyrowave_get_api_version"), let d = dlsym(h, "pyrowave_create_default_device"),
+              let c = dlsym(h, "pyrowave_encoder_create"), let e = dlsym(h, "pyrowave_encoder_encode_gpu"),
+              let k = dlsym(h, "pyrowave_encoder_packetize") else { print("PyroWave: a la biblioteca le faltan funciones; sigo con HEVC"); return nil }
+        var major: UInt32 = 0, minor: UInt32 = 0, patch: UInt32 = 0
+        unsafeBitCast(v, to: VersionFn.self)(&major, &minor, &patch)
+        guard major == 1 else { print("PyroWave: versión \(major) desconocida; sigo con HEVC"); return nil }
+        encodeGpu = unsafeBitCast(e, to: EncodeFn.self); packetize = unsafeBitCast(k, to: PacketizeFn.self)
+        var pd: OpaquePointer?, enc: OpaquePointer?
+        guard unsafeBitCast(d, to: DeviceFn.self)(&pd) == 0 else { print("PyroWave: esta Mac no puede; sigo con HEVC"); return nil }
+        var info = CreateInfo(device: pd, width: Int32(W), height: Int32(H), chroma: 0)   // (0: 4:2:0)
+        guard unsafeBitCast(c, to: CreateFn.self)(&info, &enc) == 0, let enc else { print("PyroWave: no se pudo crear el codificador a \(W)x\(H); sigo con HEVC"); return nil }
+        encoder = enc
+
+        // De BGRA a NV12 (BT.709, rango completo), que es lo que lee PyroWave
+        let source = """
+        #include <metal_stdlib>
+        using namespace metal;
+        kernel void toNV12(texture2d<float> src [[texture(0)]], texture2d<float, access::write> luma [[texture(1)]],
+                           texture2d<float, access::write> chroma [[texture(2)]], uint2 p [[thread_position_in_grid]]) {
+            const float3 K = float3(0.2126, 0.7152, 0.0722);
+            float3 sum = 0;
+            for (uint i = 0; i < 4; i++) {
+                uint2 q = p * 2 + uint2(i & 1, i >> 1);
+                float3 c = src.read(q).rgb;
+                sum += c;
+                luma.write(float4(dot(c, K)), q);
+            }
+            float3 c = sum / 4;
+            float y = dot(c, K);
+            chroma.write(float4((c.b - y) / 1.8556 + 128.0 / 255, (c.r - y) / 1.5748 + 128.0 / 255, 0, 0), p);
+        }
+        """
+        var pb: CVPixelBuffer?, tc: CVMetalTextureCache?
+        CVPixelBufferCreate(nil, W, H, kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,
+                            [kCVPixelBufferIOSurfacePropertiesKey as String: [String: Any](), kCVPixelBufferMetalCompatibilityKey as String: true] as CFDictionary, &pb)
+        guard let dev = MTLCreateSystemDefaultDevice(), let q = dev.makeCommandQueue(), let pb,
+              let f = try? dev.makeLibrary(source: source, options: nil).makeFunction(name: "toNV12"),
+              let pso = try? dev.makeComputePipelineState(function: f),
+              CVMetalTextureCacheCreate(nil, nil, dev, nil, &tc) == kCVReturnSuccess, let tc,
+              let y = PyroWave.texture(tc, pb, .r8Unorm, 0, .shaderWrite), let c = PyroWave.texture(tc, pb, .rg8Unorm, 1, .shaderWrite)
+        else { print("PyroWave: no se pudo preparar la GPU; sigo con HEVC"); return nil }
+        queue = q; toNV12 = pso; nv12 = pb; texCache = tc; planes = [y, c]
+        print("PyroWave listo a \(W)x\(H), hasta \(PyroWave.MAX_MBPS) Mbps (se usa con el Quest por el cable USB-C)")
+    }
+
+    private static func texture(_ cache: CVMetalTextureCache, _ pb: CVPixelBuffer, _ f: MTLPixelFormat, _ plane: Int, _ usage: MTLTextureUsage) -> MTLTexture? {
+        let planar = CVPixelBufferIsPlanar(pb)
+        var t: CVMetalTexture?
+        CVMetalTextureCacheCreateTextureFromImage(nil, cache, pb, [kCVMetalTextureUsage as String: usage.rawValue] as CFDictionary, f,
+                                                  planar ? CVPixelBufferGetWidthOfPlane(pb, plane) : CVPixelBufferGetWidth(pb),
+                                                  planar ? CVPixelBufferGetHeightOfPlane(pb, plane) : CVPixelBufferGetHeight(pb), plane, &t)
+        return t.flatMap(CVMetalTextureGetTexture)
+    }
+
+    /// Comprime un cuadro (espera a la GPU). Cada uno se entiende solo: no hay cuadros completos ni parciales
+    func encode(_ pb: CVPixelBuffer) -> Data? {
+        lock.lock(); defer { lock.unlock() }
+        guard CVPixelBufferGetWidth(pb) == W, CVPixelBufferGetHeight(pb) == H, let src = PyroWave.texture(texCache, pb, .bgra8Unorm, 0, .shaderRead),
+              let cb = queue.makeCommandBuffer(), let e = cb.makeComputeCommandEncoder() else { return nil }
+        e.setComputePipelineState(toNV12)
+        e.setTextures([src] + planes, range: 0..<3)
+        e.dispatchThreads(MTLSize(width: W / 2, height: H / 2, depth: 1), threadsPerThreadgroup: MTLSize(width: 32, height: 8, depth: 1))
+        e.endEncoding(); cb.commit(); cb.waitUntilCompleted()
+        guard cb.status == .completed, let surface = CVPixelBufferGetIOSurface(nv12)?.takeUnretainedValue() else { return nil }
+        var input = Input(planes: (Unmanaged.passUnretained(surface).toOpaque(), nil, nil)), budget = frameBytes
+        let cap = budget + 65536   // (un solo paquete por cuadro: TCP ya lo entrega entero y en orden)
+        if out.count < cap { out = [UInt8](repeating: 0, count: cap) }
+        var pk = Packet(), n = 1
+        guard encodeGpu(encoder, &input, &budget) == 0, packetize(encoder, &pk, cap, &n, &out, out.count) == 0, n == 1 else { return nil }
+        return out.withUnsafeBytes { Data($0[pk.offset..<(pk.offset + pk.size)]) }
+    }
+
+    // Cuánto manda. Si el cable no da abasto (los USB 2, como el que trae el Quest, llegan a unos 300 Mbps), baja de a
+    // poco; cuando deja de descartar, vuelve a subir
+    // Lo elegido en «Calidad de imagen»; menos de 200 es de los perfiles para HEVC, y con PyroWave se vería mal: van 400
+    static let MAX_MBPS = min(2000, max(MIN_MBPS, Int(env["VR_PYRO_MBPS"] ?? "") ?? (MBPS < 200 ? 400 : MBPS))), MIN_MBPS = 100
+    private let rateLock = NSLock()
+    private var mbps = Double(MAX_MBPS), good = 0, _active = false
+    /// El Quest conectado lo usa (lo decide NativeLink al conectarse)
+    var active: Bool {
+        get { rateLock.lock(); defer { rateLock.unlock() }; return _active }
+        set { rateLock.lock(); _active = newValue; mbps = Double(PyroWave.MAX_MBPS); good = 0; rateLock.unlock() }
+    }
+    var currentMbps: Int { rateLock.lock(); defer { rateLock.unlock() }; return Int(mbps) }
+    /// Bytes por cuadro
+    var frameBytes: Int { currentMbps * 1_000_000 / 8 / FPS }
+    func frame(dropped: Bool) {
+        rateLock.lock(); defer { rateLock.unlock() }
+        if dropped { mbps = max(Double(PyroWave.MIN_MBPS), mbps * 0.85); good = 0; return }
+        good += 1
+        if good >= FPS * 2 { good = 0; mbps = min(Double(PyroWave.MAX_MBPS), mbps * 1.05) }   // (2 s sin descartar nada)
+    }
+}
+
 // MARK: - Codificador H.264 por hardware
 final class Encoder {
     private var session: VTCompressionSession!
@@ -689,6 +814,13 @@ final class Encoder {
         let pts = CMTime(value: frameNo, timescale: CMTimeScale(FPS))
         let link = self.link, shared = self.shared
         let encT = DispatchTime.now().uptimeNanoseconds
+        if let pyro = PyroWave.shared, pyro.active {
+            defer { shared.endFrame() }
+            guard let bits = pyro.encode(pb) else { print("[mac] ERROR: PyroWave no pudo codificar un cuadro"); return }
+            Perf.shared.addEnc(Double(DispatchTime.now().uptimeNanoseconds - encT) / 1e6)
+            Link.mirror?(Encoder.message(bits, poseId: poseId, flags: 3, start: start))   // (solo al Quest: el navegador no lo entiende)
+            return
+        }
         guard let session else { shared.endFrame(); return }
         let st = VTCompressionSessionEncodeFrame(
             session, imageBuffer: pb, presentationTimeStamp: pts, duration: .invalid,
@@ -698,18 +830,22 @@ final class Encoder {
             self?.note(ok: status == noErr && sb != nil, dropped: flags.contains(.frameDropped))
             guard status == noErr, let sb = sb, let res = Encoder.toAnnexB(sb) else { return }
             Perf.shared.addEnc(Double(DispatchTime.now().uptimeNanoseconds - encT) / 1e6)
-            let annexB = res.0, isKey = res.1
-            let elapsed = Double(DispatchTime.now().uptimeNanoseconds - start) / 100_000.0 // décimas de ms
-            var payload = Data([1])
-            var idBE = poseId.bigEndian
-            payload.append(Data(bytes: &idBE, count: 4))
-            payload.append(isKey ? 1 : 0)
-            var msBE = UInt16(min(65535.0, elapsed)).bigEndian
-            payload.append(Data(bytes: &msBE, count: 2))
-            payload.append(annexB)
-            link.send(payload)
+            link.send(Encoder.message(res.0, poseId: poseId, flags: res.1 ? 1 : 0, start: start))
         }
         if st != noErr { shared.endFrame() }
+    }
+
+    /// Mensaje de video. flags: 1 = cuadro completo, 2 = PyroWave
+    static func message(_ video: Data, poseId: UInt32, flags: UInt8, start: UInt64) -> Data {
+        let elapsed = Double(DispatchTime.now().uptimeNanoseconds - start) / 100_000.0 // décimas de ms
+        var payload = Data([1])
+        var idBE = poseId.bigEndian
+        payload.append(Data(bytes: &idBE, count: 4))
+        payload.append(flags)
+        var msBE = UInt16(min(65535.0, elapsed)).bigEndian
+        payload.append(Data(bytes: &msBE, count: 2))
+        payload.append(video)
+        return payload
     }
 
     /// Convierte la salida de VideoToolbox (AVCC) a Annex-B, que es lo que espera WebCodecs.
@@ -1082,7 +1218,7 @@ final class GameProfiles {
                 if eye == 0 { p.eye = nil; p.fps = nil; p.mbps = nil; p.fov = nil }   // («Como todos los juegos»: su calidad vuelve a la general)
                 if let v = eye, (512...2560).contains(v) { p.eye = v }
                 if let v = fps, [72, 80, 90, 120].contains(v) { p.fps = v }
-                if let v = mbps, (10...300).contains(v) { p.mbps = v }
+                if let v = mbps, (10...1000).contains(v) { p.mbps = v }
                 if let v = fov, v.count < 80 { p.fov = v }
             }
             data[key] = p
@@ -1120,7 +1256,7 @@ final class GameProfiles {
         lock.lock(); reload(); let p = key.isEmpty ? P() : (data[key] ?? P()); lock.unlock()
         let eye = p.eye ?? GEN_EYE, fps = p.fps ?? GEN_FPS, mbps = p.mbps ?? GEN_MBPS, fov = p.fov ?? GEN_FOV
         let fv = Fovea(fov)   // (solo nivel y tamaño: el centro se ajusta solo)
-        let differs = eye != EYE || fps != FPS || mbps * 1_000_000 != BITRATE || fv.level != FOVEA.level || (fv.on && fv.size != FOVEA.size)
+        let differs = eye != EYE || fps != FPS || mbps != MBPS || fv.level != FOVEA.level || (fv.on && fv.size != FOVEA.size)
         return (eye, fps, mbps, fov, differs)
     }
     /// Escala automática: cada 20 s mira si el juego llega a los cuadros por segundo del visor. Si no llega, baja la escala
@@ -2976,7 +3112,7 @@ final class Lobby {
         let obj: [String: Any] = ["type": "lobby2d", "launching": launchingInfo(gameActive) ?? NSNull(), "game": gameActive, "gameName": gameName, "macModel": macModel, "macChip": macChip, "busy": b, "status": st, "desk": desktopOn, "deskErr": err,
                                   "depth3d": depth3D.enabled, "depthStatus": depth3D.statusText,
                                   "cfg": ["eye": GEN_EYE, "fps": GEN_FPS, "mbps": GEN_MBPS, "audioMac": env["VR_AUDIO_MAC"] == "1", "fov": GEN_FOV,   // (los generales)
-                                          "codec": env["VR_CODEC"] ?? "hevc", "run": "\(EYE) · \(FPS) Hz · \(BITRATE / 1_000_000) Mbps",
+                                          "codec": env["VR_CODEC"] ?? "hevc", "run": "\(EYE) · \(FPS) Hz · \(PyroWave.shared?.active == true ? PyroWave.MAX_MBPS : BITRATE / 1_000_000) Mbps",
                                           "audio": env["VR_AUDIO"] == "0" ? "mac" : env["VR_AUDIO_MAC"] == "1" ? "both" : "quest",
                                           "deskMaxW": DESK_MAX_W, "deskFps": DESK_FPS, "deskMbps": DESK_MBPS,
                                           "deskAudio": DESK_AUDIO == 1 ? "quest" : DESK_AUDIO == 2 ? "both" : "mac"] as [String: Any],
@@ -3938,12 +4074,18 @@ final class NativeLink {
         lock.lock()
         guard fd >= 0 else { lock.unlock(); return }
         if t == 1 {
-            let key = p.count > 5 && p[p.startIndex + 5] == 1
+            let flags = p.count > 5 ? p[p.startIndex + 5] : 0
+            let key = flags & 1 != 0
+            let pyro = flags & 2 != 0 ? PyroWave.shared : nil
             if needKey && !key { statWaitKey += 1; lock.unlock(); return }
             // (cola llena: se descarta, y el cuadro completo se pide recién cuando la cola baje, abajo. Pedido acá, con
             //  cada cuadro descartado, la Mac hacía solo cuadros completos, los más caros, mientras nadie los recibía:
             //  con el Quest apagado, hasta que se diera por perdida la conexión)
-            if pending > 4_000_000 { statDropped += 1; needKey = true; keyAsked = false; lock.unlock(); return }
+            // (PyroWave: con más de 2 cuadros en cola ya hay demora de más)
+            if pending > (pyro.map { $0.frameBytes * 2 } ?? 4_000_000) {
+                statDropped += 1; needKey = true; keyAsked = false; lock.unlock(); pyro?.frame(dropped: true); return
+            }
+            pyro?.frame(dropped: false)
             needKey = false; keyAsked = false
             statSent += 1
         } else if t == 2 && pending > 1_000_000 {
@@ -4093,12 +4235,13 @@ final class NativeLink {
                 // Emparejado: el primer mensaje del Quest trae su clave (o el código que le mostramos)
                 var tv = timeval(tv_sec: 5, tv_usec: 0)
                 setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
-                var authOK = false
+                var authOK = false, pyro = false
                 var newToken: String?
                 if let h = readExact(c, 4) {
                     let n = Int(h[0]) << 24 | Int(h[1]) << 16 | Int(h[2]) << 8 | Int(h[3])
                     if n > 0, n < 4096, let body = readExact(c, n),
                        let o = try? JSONSerialization.jsonObject(with: body) as? [String: Any], (o["type"] as? String) == "auth" {
+                        pyro = ip.hasPrefix("fe80") && (o["pyrowave"] as? Int) == 1 && PyroWave.shared != nil   // (solo por el cable)
                         switch pairing.check(o, ip: ip) {
                         case .ok(let t): authOK = true; newToken = t; QuestModel.name = (o["device"] as? String) ?? ""
                         case .needCode(let wrong):
@@ -4116,13 +4259,19 @@ final class NativeLink {
                 lock.lock()
                 if fd >= 0 { Darwin.shutdown(fd, SHUT_RDWR) }
                 fd = c; needKey = true; keyAsked = false; pending = 0
+                PyroWave.shared?.active = pyro
                 lock.unlock()
+                if pyro {   // lo que espera en el sistema también es demora: alcanza con un cuadro
+                    var small = Int32(PyroWave.shared!.frameBytes)
+                    setsockopt(c, SOL_SOCKET, SO_SNDBUF, &small, socklen_t(MemoryLayout<Int32>.size))
+                    print("[quest] Video con PyroWave, hasta \(PyroWave.MAX_MBPS) Mbps")
+                }
                 print("[quest] App del Quest conectada desde \(ip)")
                 var okMsg = Data([3])
                 okMsg.append(Data((newToken.map { "{\"type\":\"auth\",\"ok\":true,\"token\":\"\($0)\"}" } ?? "{\"type\":\"auth\",\"ok\":true}").utf8))
                 send(okMsg)
                 var cfg = Data([3])
-                cfg.append(Data("{\"type\":\"config\",\"eye\":\(EYE),\"fps\":\(FPS),\"vw\":\(W),\"vh\":\(H),\"fov\":\"\(FOVEA.on ? FOVEA.text : "0")\",\"codec\":\"\(CODEC_HEVC ? "hevc" : "h264")\"}".utf8))
+                cfg.append(Data("{\"type\":\"config\",\"eye\":\(EYE),\"fps\":\(FPS),\"vw\":\(W),\"vh\":\(H),\"fov\":\"\(FOVEA.on ? FOVEA.text : "0")\",\"codec\":\"\(pyro ? "pyrowave" : CODEC_HEVC ? "hevc" : "h264")\"}".utf8))
                 send(cfg)
                 shared.requestKey()
                 onConnect?()
@@ -4135,7 +4284,7 @@ final class NativeLink {
                         handler(body)
                     }
                     sendQueue.sync {}   // que no quede nada escribiendo en este socket
-                    lock.lock(); let gone = fd == c; if gone { fd = -1 }; lock.unlock()
+                    lock.lock(); let gone = fd == c; if gone { fd = -1; PyroWave.shared?.active = false }; lock.unlock()
                     Darwin.close(c)
                     if gone { onDisconnect?() }
                     print("[quest] App del Quest desconectada")
@@ -4340,7 +4489,7 @@ struct InMsg: Decodable {
     let w: Int?; let h: Int?
     let eye: Int?; let fps: Int?; let mbps: Int?; let maxw: Int?; let audioMac: Bool?; let audio: String?
     let fov: String?   // foveated encoding: "nivel,centro,cx izq,cx der,cy"
-    let codec: String?   // "hevc" o "h264"
+    let codec: String?   // "hevc", "h264" o "pyrowave"
     // Ajustes avanzados de los juegos
     let scope: String?; let scale: Double?; let auto: Bool?; let fovk: Double?; let index: Bool?; let vive: Bool?; let reset: Bool?
     // Teclado del visor: texto a escribir, o una tecla especial («return», «delete»…) con modificadores («cmd», «shift»…)
@@ -4443,6 +4592,7 @@ func handleQuestMessage(_ line: Data, fromWeb: Bool = false) {
     }
 }
 
+_ = PyroWave.shared   // (se prepara ahora: tarda, y si no con el primer cuadro)
 let native = NativeLink(shared: shared)
 Link.mirror = { native.send($0) }
 HeadCam.shared.send = { var d = Data([3]); d.append(Data($0.utf8)); native.send(d) }

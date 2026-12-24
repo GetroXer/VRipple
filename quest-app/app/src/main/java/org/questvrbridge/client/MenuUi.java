@@ -1318,11 +1318,17 @@ final class MenuUi implements Link.Listener {
     }
 
     // Opciones (lo que se guarda y cómo se muestra)
-    static final int[] EYES = {1024, 1280, 1536, 1832, 2048, 2304, 2560}, FPSS = {72, 90, 120}, MBPSS = {40, 70, 100, 150, 200};
+    static final int[] EYES = {1024, 1280, 1536, 1832, 2048, 2304, 2560}, FPSS = {72, 90, 120}, MBPSS = {40, 70, 100, 150, 200, 400, 700, 1000};
+    // PyroWave comprime mucho menos: usa los de 200 para arriba. Los demás códecs, hasta 200
+    static final int MBPS_200 = 4, MBPS_400 = 5;
+    static boolean pyro(JSONObject cfg) { return cfg != null && "pyrowave".equals(cfg.optString("codec")); }
+    /// Lo que se usa con ese códec (posición en MBPSS): PyroWave con menos de 200 va a 400, igual que en la Mac
+    static int mbpsFor(boolean pyro, int i) { return pyro ? (i < MBPS_200 ? MBPS_400 : i) : Math.min(i, MBPS_200); }
+    private static final String[] PYRO_MBPS_NAMES = {"200 Mbps\nPara cables USB 2", "400 Mbps\nRecomendado", "700 Mbps\nCable USB 3 · el Quest trabaja más", "1000 Mbps\nCable USB 3 · puede perder fluidez"};
     private static final String[] EYE_NAMES = {"1024\nNormal", "1280\nAlta", "1536\nMuy alta", "1832\nMáxima · la Mac trabaja mucho más", "2048\nPara Macs Pro o Max · con foveated encoding",
             "2304\nPara Macs Max o Ultra · con HEVC", "2560\nPara Macs Ultra · con HEVC y foveated encoding"};
     private static final String[] MBPS_NAMES = {"40 Mbps\nBaja", "70 Mbps\nMedia", "100 Mbps\nAlta", "150 Mbps\nMuy alta", "200 Mbps\nMáxima · mejor por cable"};
-    private static final String[] CODECS = {"hevc", "h264"};
+    private static final String[] CODECS = {"hevc", "h264", "pyrowave"};
     private static final String[] AUDIOS = {"quest", "mac", "both"};
     private static final int[] D_MAXW = {1280, 1920, 2560}, D_FPS = {30, 60}, D_MBPS = {10, 20, 30, 40};
     private static final String[] HAND_NAMES = {"Control remoto", "Celular", "Banana", "Lápiz"};
@@ -1810,11 +1816,11 @@ final class MenuUi implements Link.Listener {
             else if (custEye >= 0) { selEye = custEye; selFps = custFps; selMbps = custMbps; }
             redraw();
         }, true);
-        if (sel == PRESETS.length) qualityDetail(selEye, selFps, selMbps, selFov, selFovC, i -> selEye = i, i -> selFps = i, i -> selMbps = i, i -> selFov = i, i -> selFovC = i);
+        if (sel == PRESETS.length) qualityDetail("pyrowave".equals(CODECS[selCodec]), selEye, selFps, selMbps, selFov, selFovC, i -> selEye = i, i -> selFps = i, i -> selMbps = i, i -> selFov = i, i -> selFovC = i);
         content.addView(Ui.section(ctx, I18n.t("Sonido y video")));
         option(content, I18n.t("Sonido"), null, new String[]{audioName(0), audioName(1), audioName(2)}, selAudio, i -> selAudio = i);
         if (sel == PRESETS.length) option(content, I18n.t("Códec de video"), I18n.t("HEVC da mejor imagen con los mismos Mbps. H.264 queda por ahora, por si HEVC anda mal."),
-                new String[]{I18n.t("HEVC\nRecomendado"), I18n.t("H.264\nEl de antes")}, selCodec, i -> selCodec = i);
+                new String[]{I18n.t("HEVC\nRecomendado"), I18n.t("H.264\nEl de antes"), I18n.t("PyroWave\nPrueba, solo por cable")}, selCodec, i -> { selCodec = i; selMbps = mbpsFor("pyrowave".equals(CODECS[i]), selMbps); });
         boolean changed = EYES[selEye] != cfg.optInt("eye") || FPSS[selFps] != cfg.optInt("fps") || MBPSS[selMbps] != cfg.optInt("mbps")
                 || !AUDIOS[selAudio].equals(cfg.optString("audio", "quest")) || !CODECS[selCodec].equals(cfg.optString("codec", "hevc"))
                 || selFov != fovLevel(cfg) || (selFov > 0 && selFovC != fovSize(cfg));
@@ -1831,16 +1837,19 @@ final class MenuUi implements Link.Listener {
     }
 
     /// Nitidez, fluidez, Mbps y foveated encoding (para todos o para un juego)
-    private void qualityDetail(int eye, int fps, int mbps, int fov, int fovC, java.util.function.IntConsumer pEye, java.util.function.IntConsumer pFps,
+    private void qualityDetail(boolean pyro, int eye, int fps, int mbps, int fov, int fovC, java.util.function.IntConsumer pEye, java.util.function.IntConsumer pFps,
                                java.util.function.IntConsumer pMbps, java.util.function.IntConsumer pFov, java.util.function.IntConsumer pFovC) {
         content.addView(Ui.section(ctx, I18n.t("Calidad")));
         String[] en = new String[EYE_NAMES.length];
         for (int i = 0; i < en.length; i++) en[i] = I18n.t(EYE_NAMES[i]);
         option(content, I18n.t("Nitidez"), I18n.t("Píxeles por ojo") + "\n" + I18n.t("Si hay un juego abierto, hay que volver a abrirlo para que se aplique."), en, eye, pEye);
         option(content, I18n.t("Fluidez"), I18n.t("Cuadros por segundo"), new String[]{I18n.t("72 Hz\nAhorra"), I18n.t("90 Hz\nRecomendado"), I18n.t("120 Hz\nMás suave")}, fps, pFps);
-        String[] mn = new String[MBPS_NAMES.length];
-        for (int i = 0; i < mn.length; i++) mn[i] = I18n.t(MBPS_NAMES[i]);
-        option(content, I18n.t("Calidad de imagen"), I18n.t("Más = menos manchas, pide más al Wi-Fi"), mn, mbps, pMbps);
+        final String[] names = pyro ? PYRO_MBPS_NAMES : MBPS_NAMES;
+        final int first = pyro ? MBPS_200 : 0;
+        String[] mn = new String[names.length];
+        for (int i = 0; i < mn.length; i++) mn[i] = I18n.t(names[i]);
+        option(content, I18n.t("Calidad de imagen"), I18n.t(pyro ? "PyroWave comprime menos: más Mbps = más detalle, y más trabajo para el Quest" : "Más = menos manchas, pide más al Wi-Fi"),
+                mn, mbpsFor(pyro, mbps) - first, i -> pMbps.accept(i + first));
         String[] fn = new String[FOV_NAMES.length];
         for (int i = 0; i < fn.length; i++) fn[i] = I18n.t(FOV_NAMES[i]);
         option(content, I18n.t("Foveated encoding"), I18n.t("La Mac manda el centro de cada ojo completo y el borde más chico: menos demora y más nitidez en el centro con los mismos Mbps"),
@@ -1859,7 +1868,7 @@ final class MenuUi implements Link.Listener {
         if (selMbps < 0) selMbps = indexOf(MBPSS, cfg.optInt("mbps", 70));
         if (selAudio < 0) { String a = cfg.optString("audio", "quest"); selAudio = a.equals("mac") ? 1 : a.equals("both") ? 2 : 0; }
         if (selFov < 0) { selFov = fovLevel(cfg); selFovC = fovSize(cfg); }
-        if (selCodec < 0) selCodec = cfg.optString("codec", "hevc").equals("h264") ? 1 : 0;
+        if (selCodec < 0) selCodec = Math.max(0, java.util.Arrays.asList(CODECS).indexOf(cfg.optString("codec", "hevc")));
     }
 
     /// Ajustes avanzados de un juego o de todos. withPicker: con el selector «Configurando» (en Ajustes); sin él, el de advKey
@@ -1924,7 +1933,7 @@ final class MenuUi implements Link.Listener {
                 redraw();
             }, true);
             if (gsel == PRESETS.length + 1)
-                qualityDetail(ge, gf, gm, fl, fs,
+                qualityDetail(pyro(cfg), ge, gf, gm, fl, fs,
                         i -> sendAdv(sc, "eye", String.valueOf(EYES[i])), i -> sendAdv(sc, "fps", String.valueOf(FPSS[i])),
                         i -> sendAdv(sc, "mbps", String.valueOf(MBPSS[i])),
                         i -> sendAdv(sc, "fov", "\"" + fovString(ctx, i, fs) + "\""), i -> sendAdv(sc, "fov", "\"" + fovString(ctx, fl, i) + "\""));
@@ -1954,7 +1963,7 @@ final class MenuUi implements Link.Listener {
             initQuality(cfg);
             int qp = presetOf(selEye, selFps, selMbps);
             LinearLayout q = Ui.row(ctx, "sliders", I18n.t("Calidad de los juegos"), (qp < 0 ? I18n.t("Personalizado") + " · " : I18n.t(PRESET_NAMES[qp]) + " · ")
-                    + EYES[selEye] + " · " + FPSS[selFps] + " Hz · " + MBPSS[selMbps] + " Mbps");
+                    + EYES[selEye] + " · " + FPSS[selFps] + " Hz · " + MBPSS[mbpsFor(pyro(cfg), selMbps)] + " Mbps");
             q.addView(Ui.label(ctx, gamesQuality ? "⌃" : "›", 22, Ui.TEXT2, false));
             q.setOnClickListener(v -> { gamesQuality = !gamesQuality; redraw(); });
             content.addView(q);

@@ -53,6 +53,10 @@ let RUNTIME_OPCIONES: [(id: String, nombre: String)] = [
 ]
 let ESTADOS_JUEGO = ["sin probar", "funciona", "con problemas", "no funciona"]
 
+/// Mbps que se pueden elegir. PyroWave comprime mucho menos: necesita más (y va solo por el cable)
+func mbpsOptions(_ codec: String) -> [Int] { codec == "pyrowave" ? [200, 400, 700, 1000] : [40, 70, 100, 150, 200] }
+/// Lo que se usa con ese códec: PyroWave con menos de 200 va a 400 (igual que el renderizador); los demás, hasta 200
+func mbpsFor(_ codec: String, _ v: Int) -> Int { codec == "pyrowave" ? (v < 200 ? 400 : v) : min(v, 200) }
 /// Ajustes de calidad predeterminados de los juegos VR (píxeles por ojo, cuadros por segundo, Mbps). Los mismos en el Quest.
 struct QualityPreset { let id: String; let name: String; let forMac: String; let eye: Int; let fps: Int; let mbps: Int; let level: Int }
 let QUALITY_PRESETS: [QualityPreset] = [
@@ -984,8 +988,8 @@ final class AppModel: ObservableObject {
                         guard let self else { return }
                         if let v = o["eye"] as? Int, (512...2560).contains(v) { self.eye = v }
                         if let v = o["fps"] as? Int, [72, 80, 90, 120].contains(v) { self.fps = v }
-                        if let v = o["mbps"] as? Int, (10...300).contains(v) { self.mbps = v }
-                        if let v = o["codec"] as? String, ["hevc", "h264"].contains(v) { self.codec = v }
+                        if let v = o["mbps"] as? Int, (10...1000).contains(v) { self.mbps = v }
+                        if let v = o["codec"] as? String, ["hevc", "h264", "pyrowave"].contains(v) { self.codec = v }
                         if let v = o["audioMac"] as? Bool { self.audioMac = v }
                         if let v = o["audio"] as? String { self.audioMode = v == "mac" ? 1 : v == "both" ? 2 : 0 }
                         if let v = o["fov"] as? String, v.count < 80, v.allSatisfy({ "0123456789.,".contains($0) }) { self.fov = v }
@@ -2167,8 +2171,8 @@ struct GameSettingsSheet: View {
                         Picker(L("Fluidez (cuadros por segundo)"), selection: Binding(get: { f }, set: { v in m.setAdv(key) { $0.eye = e; $0.fps = v; $0.mbps = mb } })) {
                             ForEach([72, 90, 120], id: \.self) { Text("\($0)").tag($0) }
                         }
-                        Picker(L("Calidad de imagen (Mbps)"), selection: Binding(get: { mb }, set: { v in m.setAdv(key) { $0.eye = e; $0.fps = f; $0.mbps = v } })) {
-                            ForEach([40, 70, 100, 150, 200], id: \.self) { Text("\($0)").tag($0) }
+                        Picker(L("Calidad de imagen (Mbps)"), selection: Binding(get: { mbpsFor(m.codec, mb) }, set: { v in m.setAdv(key) { $0.eye = e; $0.fps = f; $0.mbps = v } })) {
+                            ForEach(mbpsOptions(m.codec), id: \.self) { Text("\($0)").tag($0) }
                         }
                     }
                 }
@@ -2272,8 +2276,8 @@ struct SettingsView: View {
                         }.pickerStyle(.segmented).labelsHidden()
                     }
                     group(L("Calidad de imagen (Mbps)")) {
-                        Picker(L("Calidad"), selection: $m.mbps) {
-                            Text("40").tag(40); Text("70").tag(70); Text("100").tag(100); Text("150").tag(150); Text("200").tag(200)
+                        Picker(L("Calidad"), selection: Binding(get: { mbpsFor(m.codec, m.mbps) }, set: { m.mbps = $0 })) {
+                            ForEach(mbpsOptions(m.codec), id: \.self) { Text("\($0)").tag($0) }
                         }.pickerStyle(.segmented).labelsHidden()
                     }
                     group(L("Foveated encoding"), L("El borde de cada ojo va más liviano: menos demora y un centro más nítido. Con 2048 conviene dejarlo encendido.")) {
@@ -2286,9 +2290,12 @@ struct SettingsView: View {
                         }.pickerStyle(.segmented).labelsHidden()
                     }
                     group(L("Códec de video"), L("HEVC da mejor imagen con los mismos Mbps. H.264 queda como opción temporal, por si HEVC anda mal.")) {
-                        Picker(L("Códec"), selection: $m.codec) {
-                            Text("HEVC").tag("hevc"); Text("H.264").tag("h264")
+                        Picker(L("Códec"), selection: Binding(get: { m.codec }, set: { m.codec = $0; m.mbps = mbpsFor($0, m.mbps) })) {
+                            Text("HEVC").tag("hevc"); Text("H.264").tag("h264"); Text(L("PyroWave (prueba)")).tag("pyrowave")
                         }.pickerStyle(.segmented).labelsHidden()
+                        if m.codec == "pyrowave" {
+                            Text(L("PyroWave tiene menos demora, pero solo se usa con el Quest por el cable USB-C, mejor uno USB 3. Por Wi-Fi sigue HEVC.")).font(.caption).foregroundStyle(Theme.text2)
+                        }
                     }
                 }
                 group(L("Sonido de los juegos")) {

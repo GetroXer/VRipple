@@ -52,7 +52,7 @@ final class GameMenuUi implements Link.Listener {
     private final LinearLayout left, right, head;
     private boolean showGestures = false;
     // Imagen del juego (se guarda en la Mac): lo elegido acá hasta tocar «Aplicar»
-    private static final int[] EYES = {1024, 1280, 1536, 1832, 2048, 2304, 2560}, FPSS = {72, 90, 120}, MBPSS = {40, 70, 100, 150, 200};
+    private static final int[] EYES = {1024, 1280, 1536, 1832, 2048, 2304, 2560}, FPSS = {72, 90, 120}, MBPSS = MenuUi.MBPSS;
     private int selEye = -1, selFps = -1, selMbps = -1, selFov = 0, selFovC = 1;
     private boolean showDetail = false, applied = false;
     private int custEye = -1, custFps = -1, custMbps = -1;   // lo último personalizado
@@ -553,8 +553,11 @@ final class GameMenuUi implements Link.Listener {
                     new String[]{"1024", "1280", "1536", "1832", "2048", "2304", "2560"}, selEye, i -> { selEye = i; applied = false; });
             pills(I18n.t("Fluidez"), I18n.t("Cuadros por segundo del visor"),
                     new String[]{"72 Hz", "90 Hz", "120 Hz"}, selFps, i -> { selFps = i; applied = false; });
-            pills(I18n.t("Calidad de imagen"), I18n.t("Más = menos manchas, pide más al Wi-Fi"),
-                    new String[]{"40", "70", "100", "150", "200 Mbps"}, selMbps, i -> { selMbps = i; applied = false; });
+            final boolean pyro = MenuUi.pyro(cfg);
+            final int first = pyro ? MenuUi.MBPS_200 : 0;
+            pills(I18n.t("Calidad de imagen"), I18n.t(pyro ? "PyroWave comprime menos: más Mbps = más detalle, y más trabajo para el Quest" : "Más = menos manchas, pide más al Wi-Fi"),
+                    pyro ? new String[]{"200", "400", "700", "1000 Mbps"} : new String[]{"40", "70", "100", "150", "200 Mbps"},
+                    MenuUi.mbpsFor(pyro, selMbps) - first, i -> { selMbps = i + first; applied = false; });
         }
         // Foveated encoding: el borde de cada ojo va más chico (menos demora, más nitidez en el centro)
         pills(I18n.t("Foveated encoding"), I18n.t("Borde más liviano: menos demora y un centro más nítido"),
@@ -576,7 +579,7 @@ final class GameMenuUi implements Link.Listener {
             applied = true; drawnKey = ""; render();
         });
         row.addView(apply);
-        TextView now = Ui.label(ctx, "  " + I18n.t("Ahora: ") + cfg.optString("run", EYES[curEye] + " · " + FPSS[curFps] + " Hz · " + MBPSS[curMbps] + " Mbps"), 13, Ui.TEXT3, false);
+        TextView now = Ui.label(ctx, "  " + I18n.t("Ahora: ") + cfg.optString("run", EYES[curEye] + " · " + FPSS[curFps] + " Hz · " + MBPSS[MenuUi.mbpsFor(MenuUi.pyro(cfg), curMbps)] + " Mbps"), 13, Ui.TEXT3, false);
         row.addView(now);
         right.addView(row);
         if (changed || applied) {

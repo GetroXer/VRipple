@@ -33,6 +33,9 @@ echo "1/3 Compilando la app..."
 swc app/compilacion.log -O -parse-as-library app/VRminHostApp.swift app/Biblioteca.swift app/Idioma.swift app/Tutoriales.swift app/LogEn.swift -o "$NUEVA/Contents/MacOS/VRminHost" || falla app/compilacion.log
 echo "2/3 Compilando el renderizador..."
 swc renderer/compilacion.log -O renderer/main.swift -o "$R/QuestRenderer" || falla renderer/compilacion.log
+# PyroWave (video opcional por el cable USB-C, ver renderer/main.swift). Si no se puede bajar, la app usa HEVC
+bash pyrowave/compilar.sh "$R" > app/compilacion_pyrowave.log 2>&1 || { echo "   Aviso: sin PyroWave (detalle en app/compilacion_pyrowave.log)"; rm -f "$R/libpyrowave-metal.dylib"; }
+rm -f "$R/pyrowave_metal.h"
 echo "3/3 Copiando archivos..."
 xcrun clang -arch x86_64 -arch arm64 -mmacosx-version-min=$MIN_MACOS -O2 -dynamiclib app/recursos/arreglo_errores.c -o "$R/arreglo_errores.dylib" 2> app/compilacion_arreglo.log || falla app/compilacion_arreglo.log
 # Micrófono virtual «VRmin Mic» (BlackHole, ver mic/README.md): entrada visible de 1 canal y una salida oculta
@@ -89,6 +92,7 @@ cp "$NUEVA/Contents/Resources/AppIcon.icns" "$R/VRminMic.driver/Contents/Resourc
 codesign --force --sign - "$R/VRminMic.driver" || { echo "Falló la firma del micrófono"; exit 1; }
 if [ $PAQUETE = 1 ]; then
   # Sin cuenta de desarrollador de Apple: quien la baje la abre con clic derecho → Abrir.
+  [ ! -f "$R/libpyrowave-metal.dylib" ] || codesign --force --sign - "$R/libpyrowave-metal.dylib" || { echo "Falló la firma"; exit 1; }
   codesign --force --sign - "$R/arreglo_errores.dylib" || { echo "Falló la firma"; exit 1; }
   if [ "$VRMIN_ADHOC" = 1 ]; then
     # (GitHub Actions: firma «ad hoc», solo para probar que compila)

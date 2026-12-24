@@ -42,11 +42,17 @@ final class I18nEn {
         m.put("2304\nPara Macs Max o Ultra · con HEVC", "2304\nFor Max or Ultra Macs · with HEVC");
         m.put("2560\nPara Macs Ultra · con HEVC y foveated encoding", "2560\nFor Ultra Macs · with HEVC and foveated encoding");
         m.put("200 Mbps\nMáxima · mejor por cable", "200 Mbps\nMaximum · best over cable");
+        m.put("200 Mbps\nPara cables USB 2", "200 Mbps\nFor USB 2 cables");
+        m.put("400 Mbps\nRecomendado", "400 Mbps\nRecommended");
+        m.put("700 Mbps\nCable USB 3 · el Quest trabaja más", "700 Mbps\nUSB 3 cable · the Quest works harder");
+        m.put("1000 Mbps\nCable USB 3 · puede perder fluidez", "1000 Mbps\nUSB 3 cable · may be less smooth");
+        m.put("PyroWave comprime menos: más Mbps = más detalle, y más trabajo para el Quest", "PyroWave compresses less: more Mbps = more detail, and more work for the Quest");
         m.put("Sonido y video", "Sound and video");
         m.put("Códec de video", "Video codec");
         m.put("HEVC da mejor imagen con los mismos Mbps. H.264 queda por ahora, por si HEVC anda mal.", "HEVC gives a better image at the same Mbps. H.264 stays for now, in case HEVC misbehaves.");
         m.put("HEVC\nRecomendado", "HEVC\nRecommended");
         m.put("H.264\nEl de antes", "H.264\nThe previous one");
+        m.put("PyroWave\nPrueba, solo por cable", "PyroWave\nTest, cable only");
         m.put("Se guarda al elegir y se usa la próxima vez que abras este juego (la conexión se corta unos segundos al abrirlo).", "Saved when you choose and used the next time you open this game (the connection drops for a few seconds when it opens).");
         m.put("Solo para este juego: calidad y rendimiento. Lo que no cambies acá sale de «Todos los juegos».", "Just for this game: quality and performance. Anything you don't change here comes from “All games”.");
         m.put("Para", "For");
@@ -475,6 +481,7 @@ final class I18nEn {
         m.put("FPS visor (", "FPS headset (");
         m.put(" · con cuadros generados", " · with generated frames");
         m.put("\nWi-Fi  ", "\nWi-Fi  ");
+        m.put("\nDecodificador  ", "\nDecoder  ");
         m.put("\nCable USB  ", "\nUSB cable  ");
         m.put("Conexión", "Connection");
         m.put("Solo por cable USB-C", "USB-C cable only");

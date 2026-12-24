@@ -56,6 +56,7 @@
 #include <algorithm>
 #include <deque>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -422,6 +423,8 @@ static bool readExact(int fd, uint8_t *p, size_t n) {
 // Video: MediaCodec -> AImageReader (memoria de GPU) -> textura externa
 // ---------------------------------------------------------------------------
 static AMediaCodec *g_codec = nullptr;
+/// Con qué se descomprime ahora el video de los juegos (para el indicador): "" = nada, "HEVC", "H.264" o "PyroWave"
+static std::atomic<const char *> g_codecName{""};
 static AImageReader *g_reader = nullptr;
 static std::mutex g_codecLock;
 static int g_vw = 0, g_vh = 0;   // tamaño del video (2 ojos lado a lado)
@@ -464,11 +467,35 @@ Java_org_questvrbridge_client_VrActivity_nativeFovCenters(JNIEnv *e, jclass) {
     return e->NewStringUTF(b);
 }
 
+#ifdef VR_PYROWAVE
+#include "pyro.h"
+static std::shared_ptr<PyroVideo> g_pyro;       // el decodificador de PyroWave, si la Mac manda eso (con g_codecLock)
+static std::atomic<bool> g_pyroOff{false};      // falló en este visor: seguir con HEVC hasta cerrar la app
+/// Se le avisa a la Mac al conectarse por el cable; ella decide si lo usa
+static bool pyroSupported() { return !g_pyroOff && PyroGpu::get(); }
+/// Volver a conectarse sin ofrecer PyroWave: la Mac sigue con HEVC
+static void pyroGiveUp() { g_pyroOff = true; int fd = g_sock; if (fd >= 0) shutdown(fd, SHUT_RDWR); }
+static void pyroCreate(int w, int h) {
+    std::lock_guard<std::mutex> lk(g_codecLock);
+    if (g_codec) { AMediaCodec_stop(g_codec); AMediaCodec_delete(g_codec); g_codec = nullptr; }
+    if (g_pyro && g_pyro->w == w && g_pyro->h == h) return;
+    g_codecName = "";
+    g_vw = w; g_vh = h;
+    g_pyro.reset();
+    g_pyro = PyroVideo::create(w, h);
+    if (g_pyro) { g_codecName = "PyroWave"; sendLog("PyroWave: decodificador listo (%dx%d)", w, h); } else pyroGiveUp();
+}
+#endif
+
 static bool g_hevc = false;   // códec de los juegos que manda la Mac (HEVC o H.264)
 static void decoderCreate(int w, int h, bool hevc) {
     std::lock_guard<std::mutex> lk(g_codecLock);
+#ifdef VR_PYROWAVE
+    g_pyro.reset();
+#endif
     if (g_codec && w == g_vw && h == g_vh && hevc == g_hevc) return;
     if (g_codec) { AMediaCodec_stop(g_codec); AMediaCodec_delete(g_codec); g_codec = nullptr; }
+    g_codecName = "";
     g_vw = w; g_vh = h; g_hevc = hevc;
     const char *mime = hevc ? "video/hevc" : "video/avc";
     if (!g_reader) {
@@ -495,11 +522,16 @@ static void decoderCreate(int w, int h, bool hevc) {
         LOGE("No se pudo iniciar el decodificador (%d)", (int)st);
         AMediaCodec_delete(g_codec); g_codec = nullptr; return;
     }
-    LOGI("Decodificador H.264 listo (%dx%d)", w, h);
+    g_codecName = hevc ? "HEVC" : "H.264";
+    LOGI("Decodificador %s listo (%dx%d)", g_codecName.load(), w, h);
 }
 
 static void decoderDestroy() {
     std::lock_guard<std::mutex> lk(g_codecLock);
+    g_codecName = "";
+#ifdef VR_PYROWAVE
+    g_pyro.reset();
+#endif
     if (g_codec) { AMediaCodec_stop(g_codec); AMediaCodec_delete(g_codec); g_codec = nullptr; }
 }
 
@@ -509,6 +541,16 @@ static void decodeFrame(const uint8_t *p, size_t n) {
     uint32_t pid = (uint32_t)p[1] << 24 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 8 | p[4];
     bool key = p[5] == 1;
     g_framesIn++;
+    if (p[5] & 2) {   // PyroWave: cada cuadro está completo, no depende de los anteriores
+#ifdef VR_PYROWAVE
+        std::lock_guard<std::mutex> lk(g_codecLock);
+        if (!g_pyro) return;
+        if (g_pyro->broken()) { pyroGiveUp(); return; }
+        g_pyro->push(p + 8, n - 8, pid);
+        g_needKey = false;
+#endif
+        return;
+    }
     if (g_needKey && !key) return;
     std::lock_guard<std::mutex> lk(g_codecLock);
     if (!g_codec) return;
@@ -1431,12 +1473,13 @@ Java_org_questvrbridge_client_VrActivity_nativeStats(JNIEnv *env, jclass) {
     double secs = lastT > 0 ? std::max(0.2, (t - lastT) / 1000.0) : 1.0;
     uint64_t b = g_bytesIn;
     uint32_t r = g_rendered, in = g_framesIn, dec = g_framesDecoded, desk = g_deskIn, drop = g_framesDropped;
-    char out[400];
+    char out[480];
     float shownFps = (r - lastR) / secs * (g_frameGenOn && g_frameGenMode == 2 ? 2.f : 1.f);   // con el modo de Meta, el visor muestra el doble
-    snprintf(out, sizeof out, "{\"pantalla\":%.0f,\"generando\":%s,\"visor\":%.0f,\"juego\":%.0f,\"decod\":%.0f,\"escritorio\":%.0f,\"mbps\":%.1f,\"lat\":%.0f,\"perdidos\":%u,\"conectado\":%s,\"enJuego\":%s,\"usb\":%s}",
+    snprintf(out, sizeof out, "{\"pantalla\":%.0f,\"generando\":%s,\"visor\":%.0f,\"juego\":%.0f,\"decod\":%.0f,\"escritorio\":%.0f,\"mbps\":%.1f,\"lat\":%.0f,\"perdidos\":%u,\"conectado\":%s,\"enJuego\":%s,\"usb\":%s,\"codec\":\"%s\",\"vw\":%d,\"vh\":%d}",
              shownFps, g_frameGenOn ? "true" : "false", (r - lastR) / secs, (in - lastIn) / secs, (dec - lastDec) / secs, (desk - lastDesk) / secs,
              (b - lastBytes) * 8.0 / 1e6 / secs, (double)g_latency.load(), drop - lastDrop,
-             g_sock >= 0 ? "true" : "false", g_gameActive ? "true" : "false", g_connUsb ? "true" : "false");
+             g_sock >= 0 ? "true" : "false", g_gameActive ? "true" : "false", g_connUsb ? "true" : "false",
+             g_codecName.load(), g_vw, g_vh);
     lastT = t; lastBytes = b; lastR = r; lastIn = in; lastDec = dec; lastDesk = desk; lastDrop = drop;
     return env->NewStringUTF(out);
 }
@@ -1651,6 +1694,9 @@ static void networkLoop() {
         // Emparejado: la clave guardada o el código que escribió el usuario (si falta el código, esperar)
         std::string auth = javaAuth(g_serverName);
         if (auth.empty()) { usleep(400000); continue; }
+#ifdef VR_PYROWAVE
+        if (ip.find(':') != std::string::npos && auth.back() == '}' && pyroSupported()) auth.insert(auth.size() - 1, ",\"pyrowave\":1");
+#endif
         int fd = connectTo(ip, port);
         if (fd < 0) {
             LOGE("No pude conectar con %s:%d", ip.c_str(), port);
@@ -1768,6 +1814,9 @@ static void networkLoop() {
                             g_fovVer++;
                             sendLog(P.level > 0 ? "Foveated encoding: nivel %d (video %dx%d)" : "Foveated encoding: apagado (video %dx%d)", P.level > 0 ? P.level : vw, P.level > 0 ? vw : vh, vh);
                         }
+#ifdef VR_PYROWAVE
+                        if (t.find("\"codec\":\"pyrowave\"") != std::string::npos) pyroCreate(vw, vh); else
+#endif
                         decoderCreate(vw, vh, t.find("\"codec\":\"hevc\"") != std::string::npos);
                         requestKey();
                     }
@@ -1865,6 +1914,7 @@ struct App {
     bool sessionRunning = false;
     bool exitRequested = false;
     Swapchain sc[2];
+    int roomW = 0, roomH = 0;            // la parte de sc que usa la sala
     bool srgb = false;
 
     XrActionSet actionSet = XR_NULL_HANDLE;
@@ -1873,6 +1923,8 @@ struct App {
     XrPath hand[2];
     XrSpace gripSpace[2], aimSpace[2];
 
+    bool hasPerf = false, perfAsked = false;   // rendimiento alto pedido al Quest (desde el primer juego)
+    PFN_xrPerfSettingsSetPerformanceLevelEXT xrPerfSettingsSetPerformanceLevelEXT = nullptr;
     bool hasRefresh = false;
     PFN_xrRequestDisplayRefreshRateFB xrRequestDisplayRefreshRateFB = nullptr;
     PFN_xrEnumerateDisplayRefreshRatesFB xrEnumerateDisplayRefreshRatesFB = nullptr;
@@ -2189,6 +2241,8 @@ void main() {
     glBindVertexArray(0);
 }
 
+/// Cuánto más grande que lo recomendado se arma la imagen de los juegos (ver initXR)
+static const float VIDEO_SCALE = 1.25f;
 /// Crea (o vuelve a crear) un swapchain con su framebuffer por imagen.
 static bool createSwapchain(App &app, Swapchain &s, int w, int h, int mips) {
     if (s.handle != XR_NULL_HANDLE) {
@@ -2265,6 +2319,8 @@ static bool initXR(App &app) {
     if (hasExt(exts, XR_FB_DISPLAY_REFRESH_RATE_EXTENSION_NAME)) { enable.push_back(XR_FB_DISPLAY_REFRESH_RATE_EXTENSION_NAME); app.hasRefresh = true; }
     // Supermuestreo del compositor para las capas con texto (lista y escritorio)
     if (hasExt(exts, XR_FB_COMPOSITION_LAYER_SETTINGS_EXTENSION_NAME)) { enable.push_back(XR_FB_COMPOSITION_LAYER_SETTINGS_EXTENSION_NAME); app.hasLayerSettings = true; }
+    // Pedirle más velocidad al Quest mientras se juega
+    if (hasExt(exts, XR_EXT_PERFORMANCE_SETTINGS_EXTENSION_NAME)) { enable.push_back(XR_EXT_PERFORMANCE_SETTINGS_EXTENSION_NAME); app.hasPerf = true; }
     // Ver tu cuarto real durante la transición de entrada y salida
     if (hasExt(exts, XR_FB_PASSTHROUGH_EXTENSION_NAME)) { enable.push_back(XR_FB_PASSTHROUGH_EXTENSION_NAME); app.hasPassthrough = true; }
     // Manos reales: seguimiento de manos de Meta, su malla, su rayo, y passthrough proyectado sobre una malla
@@ -2374,7 +2430,12 @@ static bool initXR(App &app) {
     for (int64_t f : fmts) if (f == GL_SRGB8_ALPHA8) { app.scFormat = f; app.srgb = true; break; }
     for (int e = 0; e < 2 && e < (int)vc; e++) {
         int w = (int)views[e].recommendedImageRectWidth, h = (int)views[e].recommendedImageRectHeight;
-        createSwapchain(app, app.sc[e], w, h, 1);
+        // La imagen de los juegos se arma más grande que lo recomendado: si no, se achicaba al mostrarla y después el Quest
+        // la volvía a acomodar para las lentes, y quedaba borrosa. La sala sigue con el tamaño de siempre (roomW, roomH)
+        int vw = std::min((int)(w * VIDEO_SCALE) & ~1, (int)views[e].maxImageRectWidth), vh = std::min((int)(h * VIDEO_SCALE) & ~1, (int)views[e].maxImageRectHeight);
+        if (!createSwapchain(app, app.sc[e], vw, vh, 1)) createSwapchain(app, app.sc[e], w, h, 1);
+        app.roomW = (int)(w * 0.85f) & ~1; app.roomH = (int)(h * 0.85f) & ~1;
+        if (e == 0) sendLog("Imagen de los juegos en el visor: %dx%d por ojo (recomendado %dx%d)", app.sc[0].w, app.sc[0].h, w, h);
         createSwapchain(app, app.overlay[e], w, h, 1);   // rayos de los controles en la sala
     }
     LOGI("Swapchains %dx%d por ojo (%s)", app.sc[0].w, app.sc[0].h, app.srgb ? "sRGB" : "RGBA8");
@@ -3961,8 +4022,50 @@ static void applyRefreshRate(App &app) {
     app.appliedFps = want;
 }
 
+/// El cuadro que se va a mostrar: con qué posición de la cabeza se dibujó
+static void frameShown(App &app, uint32_t pid) {
+    {
+        std::lock_guard<std::mutex> lk(g_histLock);
+        const PoseSnap &h = g_hist[pid % HIST];
+        if (h.id == pid) {
+            app.shown = h; app.haveFrame = true;
+            float l = (float)(nowMs() - h.at);
+            if (l > 0 && l < 1000) g_latency = g_latency * 0.9f + l * 0.1f;
+        }
+    }
+    app.lastFrameMs = nowMs();
+    app.frameSeq++;
+}
+
+#ifdef VR_PYROWAVE
+/// Lo mismo que latchFrame, con PyroWave. false: el video no viene con PyroWave
+static bool latchPyro(App &app) {
+    static std::shared_ptr<PyroVideo> cur;   // (el que se está mostrando sigue vivo aunque la red ya haya creado otro)
+    std::shared_ptr<PyroVideo> now;
+    {   // sin esperar: mientras la red prepara un decodificador, seguir con el de antes
+        std::unique_lock<std::mutex> lk(g_codecLock, std::try_to_lock);
+        if (!lk.owns_lock()) return cur != nullptr;
+        now = g_pyro;
+    }
+    if (now != cur) { if (cur) { glFinish(); cur->releaseEgl(app.display, app.destroyImage); } cur = now; }
+    if (!cur) return false;
+    uint32_t pid = 0;
+    EGLImageKHR egl = cur->latch(app.display, app.getClientBuffer, app.createImage, pid);
+    if (egl == EGL_NO_IMAGE_KHR) return true;
+    glBindTexture(GL_TEXTURE_EXTERNAL_OES, app.tex);
+    app.imageTarget(GL_TEXTURE_EXTERNAL_OES, (GLeglImageOES)egl);
+    app.sgsrEyeWidth = g_sgsr.load() ? cur->w / 2 : 0;
+    app.sgsrHeight = g_sgsr.load() ? cur->h : 0;
+    frameShown(app, pid);
+    return true;
+}
+#endif
+
 /// Toma la imagen decodificada más nueva (si hay) y la conecta a la textura.
 static void latchFrame(App &app) {
+#ifdef VR_PYROWAVE
+    if (app.getClientBuffer && app.createImage && app.imageTarget && latchPyro(app)) return;
+#endif
     if (!g_reader || !app.getClientBuffer || !app.createImage || !app.imageTarget) return;
     AImage *img = nullptr;
     if (AImageReader_acquireLatestImage(g_reader, &img) != AMEDIA_OK || !img) return;
@@ -3991,18 +4094,7 @@ static void latchFrame(App &app) {
         AImage_delete(app.held.front().img);
         app.held.pop_front();
     }
-    uint32_t pid = (uint32_t)(ts / 1000);
-    {
-        std::lock_guard<std::mutex> lk(g_histLock);
-        const PoseSnap &h = g_hist[pid % HIST];
-        if (h.id == pid) {
-            app.shown = h; app.haveFrame = true;
-            float l = (float)(nowMs() - h.at);
-            if (l > 0 && l < 1000) g_latency = g_latency * 0.9f + l * 0.1f;
-        }
-    }
-    app.lastFrameMs = nowMs();
-    app.frameSeq++;
+    frameShown(app, (uint32_t)(ts / 1000));
 }
 
 static void sendPose(App &app, const XrView views[2], XrTime t) {
@@ -8564,6 +8656,19 @@ static void renderFrame(App &app) {
     XrFrameState fs{XR_TYPE_FRAME_STATE};
     if (XR_FAILED(xrWaitFrame(app.session, nullptr, &fs))) return;
     xrBeginFrame(app.session, nullptr);
+    // Jugando: pedirle al Quest más velocidad. Decodificar y dibujar comparten la GPU, y con la velocidad baja
+    // algunos cuadros llegaban tarde (se repetía el anterior: tironcitos). Antes del primer juego no se toca nada
+    if (app.hasPerf && !app.perfAsked && g_inGameNow) {
+        app.perfAsked = true;
+        if (!app.xrPerfSettingsSetPerformanceLevelEXT)
+            xrGetInstanceProcAddr(app.instance, "xrPerfSettingsSetPerformanceLevelEXT", (PFN_xrVoidFunction *)&app.xrPerfSettingsSetPerformanceLevelEXT);
+        if (app.xrPerfSettingsSetPerformanceLevelEXT) {
+            const XrPerfSettingsLevelEXT lv = XR_PERF_SETTINGS_LEVEL_SUSTAINED_HIGH_EXT;
+            XrResult g = app.xrPerfSettingsSetPerformanceLevelEXT(app.session, XR_PERF_SETTINGS_DOMAIN_GPU_EXT, lv);
+            XrResult c = app.xrPerfSettingsSetPerformanceLevelEXT(app.session, XR_PERF_SETTINGS_DOMAIN_CPU_EXT, lv);
+            sendLog("Rendimiento del Quest: alto pedido (GPU %d, CPU %d; 0 = aceptado)", (int)g, (int)c);
+        }
+    }
 
     XrActiveActionSet aas{app.actionSet, XR_NULL_PATH};
     XrActionsSyncInfo si{XR_TYPE_ACTIONS_SYNC_INFO};
@@ -8835,7 +8940,7 @@ static void renderFrame(App &app) {
             glClearColor(0, 0, 0, 0);
             glClear(GL_COLOR_BUFFER_BIT);
         } else if (app.anchor && app.roomProg) {
-            rw = (int)(s.w * 0.85f) & ~1; rh = (int)(s.h * 0.85f) & ~1;
+            rw = app.roomW; rh = app.roomH;
             glViewport(0, 0, rw, rh);
             if (e == 0) roomT0 = nowMs();
             renderRoom(app, views[e], haveTv ? &tvInfo : nullptr);
@@ -8891,6 +8996,9 @@ static void renderFrame(App &app) {
     layer.space = app.space;
     layer.viewCount = 2;
     layer.views = pv;
+    XrCompositionLayerSettingsFB videoSettings{XR_TYPE_COMPOSITION_LAYER_SETTINGS_FB};   // los juegos: el Quest le da nitidez al acomodarla para las lentes
+    videoSettings.layerFlags = XR_COMPOSITION_LAYER_SETTINGS_QUALITY_SHARPENING_BIT_FB;
+    if (showVideo && app.hasLayerSettings) layer.next = &videoSettings;
     // Sala: la TV y las ventanas son capas propias del Quest, a resolución completa, encima de la habitación
     const int MAXL = 24;
     const XrCompositionLayerBaseHeader *layers[MAXL] = { (XrCompositionLayerBaseHeader *)&layer };

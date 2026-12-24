@@ -451,6 +451,8 @@ private let EN: [String: String] = [
     "Códec de video": "Video codec",
     "Códec": "Codec",
     "HEVC da mejor imagen con los mismos Mbps. H.264 queda como opción temporal, por si HEVC anda mal.": "HEVC gives a better image at the same Mbps. H.264 stays as a temporary option, in case HEVC misbehaves.",
+    "PyroWave (prueba)": "PyroWave (test)",
+    "PyroWave tiene menos demora, pero solo se usa con el Quest por el cable USB-C, mejor uno USB 3. Por Wi-Fi sigue HEVC.": "PyroWave has less latency, but it's only used with the Quest on the USB-C cable, better a USB 3 one. Over Wi-Fi, HEVC stays.",
     "⚙︎ Calidad para %@: %ld×%ld por ojo · %ld Hz · %ld Mbps (reiniciando el servidor)": "⚙︎ Quality for %@: %ld×%ld per eye · %ld Hz · %ld Mbps (restarting the server)",
     "Esta Mac": "This Mac",
     "Abrir VRmin Host al iniciar la Mac": "Open VRmin Host at login",
