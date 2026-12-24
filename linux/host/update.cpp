@@ -54,8 +54,8 @@ void updatesCheck(bool manual) {
         if (j["draft"].boolean(false) || j["prerelease"].boolean(false)) continue;
         for (auto &a : j["assets"].a) {
             std::string n = a["name"].str(), u = a["browser_download_url"].str();   // «VRipple.Linux.0.1.tar.gz»
-            if (u.rfind(RELEASES, 0) != 0 || n.rfind("VRipple.Linux.", 0) != 0 || n.size() < 19 || n.compare(n.size() - 7, 7, ".tar.gz")) continue;
-            std::string v = n.substr(12, n.size() - 19);
+            if (u.rfind(RELEASES, 0) != 0 || n.rfind("VRipple.Linux.", 0) != 0 || n.size() < 21 || n.compare(n.size() - 7, 7, ".tar.gz")) continue;
+            std::string v = n.substr(14, n.size() - 21);
             if (!v.empty() && isdigit((unsigned char)v[0]) && (ver.empty() || newer(v, ver))) ver = v, url = u;
         }
     }

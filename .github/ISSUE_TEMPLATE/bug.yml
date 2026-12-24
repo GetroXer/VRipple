@@ -54,7 +54,7 @@ body:
     attributes:
       label: VRipple versions
       description: VRipple Host's version is at the bottom of its Settings. The Quest app's version is in the "Quest app" row of VRipple Host.
-      placeholder: "Host 0.40, Quest app 0.70"
+      placeholder: "Host 0.1, Quest app 0.1"
   - type: dropdown
     id: connection
     attributes:
