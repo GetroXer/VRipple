@@ -21,14 +21,14 @@ trap 'c=$?; [ $c -ne 0 ] && echo "ERROR: terminó con código $c en la línea $L
 BASE="https://github.com/Sikarugir-App"
 # wine-devel 11.8: exporta las funciones de la ventana de Mac que necesita DXMT (la 11.0 estable y la 11.18 no)
 ENGINE="gcenx wine-devel 11.8"
-# (primero la copia sin cambios que guarda VRmin en su release, después la de Gcenx, que le cambió el nombre el 30/11/2026)
-ENGINE_URL="https://github.com/thevermin/VRmin/releases/download/v0.62/wine-devel-11.8-macos-x64.tar.xz https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.8/wine-devel-11.8-macos-x64.tar.xz"
+# (la copia que decía guardar VRmin en su release 0.62 no existe: da 404. Queda la de Gcenx, la misma que baja VRmin 0.64)
+ENGINE_URL="https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.8/wine-devel-11.8-macos-x64.tar.xz"
 ENGINE_SHA="5c9f0984961ee6289f4f2c4fe751c27f02b6c28855154e3f99b7e2bd8108b620"
 ENGINE_APP="Wine Devel.app"
 # (Sikarugir borra las versiones viejas de la plantilla —el 10/12/2026 dejó solo la 1.0.30 y la 1.0.21 daba 404, #49—:
-#  primero la copia sin cambios que guarda VRmin en su release, después la de Sikarugir)
+#  la copia de VRmin en su release 0.62 tampoco existe: queda la de Sikarugir)
 TPL="Template-1.0.30"
-TPL_URL="https://github.com/thevermin/VRmin/releases/download/v0.62/$TPL.tar.xz $BASE/Template/releases/download/v1.0/$TPL.tar.xz"
+TPL_URL="$BASE/Template/releases/download/v1.0/$TPL.tar.xz"
 TPL_SHA="addfb59e7eebf19a8a5cd119f968c73c6ab81ef0b3f6b47d4ebc74383e920eca"
 # (3: el DXMT oficial de octubre con los arreglos de steamac, .github/workflows/dxmt.yml)
 DXMT_URL="https://github.com/thevermin/VRmin/releases/download/v0.62/dxmt-vrmin-3.tar.gz"

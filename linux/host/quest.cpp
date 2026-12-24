@@ -30,6 +30,7 @@ static std::mutex qLock;
 static SOCKET qSock = INVALID_SOCKET;
 static size_t qPending = 0;
 static bool qNeedKey = true;
+static std::atomic<bool> qPyro{false};   // el Quest conectado entiende PyroWave y está por el cable
 static std::deque<std::vector<uint8_t>> qQueue;
 static std::condition_variable qCv;
 static std::atomic<bool> g_keyWanted{true};
@@ -37,6 +38,23 @@ static int statSent = 0, statDropped = 0, statWaitKey = 0;
 
 bool questConnected() { std::lock_guard<std::mutex> g(qLock); return qSock != INVALID_SOCKET; }
 void questRequestKey() { g_keyWanted = true; }
+bool pyroActive() { return qPyro && currentStream().pyro; }
+
+/// Lo que espera en el sistema también es demora: con PyroWave alcanza con un cuadro. Con qLock tomado.
+static void setSendBuffer(SOCKET s) {
+    int size = pyroActive() ? (int)pyroFrameBytes() : 4 << 20;
+    setsockopt(s, SOL_SOCKET, SO_SNDBUF, &size, sizeof size);
+}
+std::string questConfigLine() {
+    Stream st = currentStream();
+    return Json::object().set("type", "config").set("eye", st.eye).set("fps", st.fps).set("vw", st.W).set("vh", st.H)
+        .set("fov", st.fov.on() ? st.fov.text() : std::string("0")).set("codec", pyroActive() ? "pyrowave" : st.hevc ? "hevc" : "h264").dump();
+}
+void questStreamChanged() {
+    pyroRateReset();
+    { std::lock_guard<std::mutex> g(qLock); if (qSock != INVALID_SOCKET) setSendBuffer(qSock); }
+    questSendText(questConfigLine());
+}
 bool questTakeKey() { return g_keyWanted.exchange(false); }
 
 /// Nunca bloquea: si el Wi-Fi no da abasto, se descarta video y se pide un cuadro completo
@@ -46,9 +64,15 @@ void questSend(std::vector<uint8_t> &&p) {
     std::lock_guard<std::mutex> g(qLock);
     if (qSock == INVALID_SOCKET) return;
     if (t == 1) {
-        bool key = p.size() > 5 && p[5] == 1;
+        bool key = p.size() > 5 && (p[5] & 1), pyro = p.size() > 5 && (p[5] & 2);
         if (qNeedKey && !key) { statWaitKey++; return; }
-        if (qPending > 4000000) { statDropped++; qNeedKey = true; g_keyWanted = true; return; }
+        // (PyroWave: con más de 2 cuadros en cola ya hay demora de más)
+        if (qPending > (pyro ? pyroFrameBytes() * 2 : 4000000)) {
+            statDropped++; qNeedKey = true; g_keyWanted = true;
+            if (pyro) pyroSent(true);
+            return;
+        }
+        if (pyro) pyroSent(false);
         qNeedKey = false;
         statSent++;
     } else if (t == 2 && qPending > 1000000) {
@@ -263,7 +287,7 @@ static void readerThread(SOCKET c) {
     {
         std::lock_guard<std::mutex> g(qLock);
         gone = qSock == c;
-        if (gone) qSock = INVALID_SOCKET;
+        if (gone) { qSock = INVALID_SOCKET; qPyro = false; }
     }
     sleepMs(50);
     close(c);
@@ -314,7 +338,7 @@ static void listenThread() {
         // Emparejado: el primer mensaje del Quest trae su clave (o el código que le mostramos)
         timeval tv{5, 0};
         setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
-        bool ok = false;
+        bool ok = false, pyro = false;
         std::string newToken;
         uint8_t h[4];
         if (readExact(c, h, 4)) {
@@ -323,6 +347,7 @@ static void listenThread() {
             if (n > 0 && n < 4096 && readExact(c, body.data(), n)) {
                 Json o = Json::parse(std::string((const char *)body.data(), n));
                 if (o["type"].str() == "auth") {
+                    pyro = cable && o["pyrowave"].num(0) == 1;
                     Auth r = pairCheck(o, ip, newToken);
                     if (r == Auth::Ok) ok = true;
                     else {
@@ -341,15 +366,15 @@ static void listenThread() {
             std::lock_guard<std::mutex> g(qLock);
             if (qSock != INVALID_SOCKET) shutdown(qSock, SHUT_RDWR);   // una sola app a la vez: la nueva reemplaza a la anterior
             qSock = c; qNeedKey = true; qPending = 0; qQueue.clear();
+            qPyro = pyro;
+            pyroRateReset();
+            setSendBuffer(c);
         }
         g_questWifi = !cable;
         logmsg("[quest] Quest app connected from %s", ip.c_str());
         questSendText(newToken.empty() ? "{\"type\":\"auth\",\"ok\":true}" : "{\"type\":\"auth\",\"ok\":true,\"token\":\"" + newToken + "\"}");
-        Stream st = currentStream();
-        Json cfg = Json::object();
-        cfg.set("type", "config").set("eye", st.eye).set("fps", st.fps).set("vw", st.W).set("vh", st.H)
-           .set("fov", st.fov.on() ? st.fov.text() : std::string("0")).set("codec", st.hevc ? "hevc" : "h264");
-        questSendText(cfg.dump());
+        if (pyroActive()) logmsg("[quest] Video with PyroWave, up to %d Mbps", pyroMaxMbps());
+        questSendText(questConfigLine());
         questRequestKey();
         questOnConnect();
         std::thread(readerThread, c).detach();

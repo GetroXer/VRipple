@@ -136,7 +136,7 @@ struct EncImpl {
 
 // ---------------- El hilo de cada codificador ----------------
 namespace {
-struct Job { std::vector<uint8_t> nv; int w, h, fps, bitrate; bool hevc, key; uint64_t tag; };
+struct Job { std::vector<uint8_t> nv; int w, h, fps, bitrate; bool hevc, key, pyro; uint64_t tag; };
 struct State {
     std::mutex m;
     std::condition_variable cv;
@@ -174,6 +174,14 @@ void EncWorker::run(VideoEncoder *self, State *st) {
             job = std::move(st->job);
             st->has = false;
         }
+        if (job.pyro) {
+            if (!pyroEncode(job.nv.data(), job.w, job.h, [&](const uint8_t *d, size_t n) { self->out_(d, n, true, job.tag); })) {
+                logmsg("[%s] ERROR: PyroWave failed on this graphics card; back to HEVC/H.264", self->name_.c_str());
+                applySettings();
+            }
+            self->pending_--;
+            continue;
+        }
         if (!im || im->w != job.w || im->h != job.h || im->fps != job.fps || (job.hevc != im->hevc && !(failHevc && failW == job.w && failH == job.h))) {
             delete im;
             im = nullptr;
@@ -200,13 +208,13 @@ void EncWorker::run(VideoEncoder *self, State *st) {
     }
 }
 
-bool VideoEncoder::encode(const uint8_t *nv12, int w, int h, int fps, int bitrate, bool hevc, bool forceKey, uint64_t tag) {
+bool VideoEncoder::encode(const uint8_t *nv12, int w, int h, int fps, int bitrate, bool hevc, bool forceKey, uint64_t tag, bool pyro) {
     State *st = EncWorker::stateOf(this);
     std::lock_guard<std::mutex> g(st->m);
     bool replace = st->has;   // (todavía no tomó el anterior: va este, que es más nuevo)
     Job &j = st->job;
     j.nv.assign(nv12, nv12 + (size_t)w * h * 3 / 2);
-    j.w = w; j.h = h; j.fps = fps; j.bitrate = bitrate; j.hevc = hevc; j.tag = tag;
+    j.w = w; j.h = h; j.fps = fps; j.bitrate = bitrate; j.hevc = hevc; j.tag = tag; j.pyro = pyro;
     j.key = forceKey || key_.exchange(false) || (replace && j.key);
     st->has = true;
     if (!replace) pending_++;

@@ -3,6 +3,7 @@
 // La lista sale del gestor de ventanas (_NET_CLIENT_LIST); cada ventana se captura con XComposite (también las tapadas
 // por otras) o, si no está, con XGetImage; los monitores, como la pantalla principal (desktop.cpp).
 #include "x11.h"
+#include <algorithm>
 #include <cmath>
 #include <map>
 #include <memory>

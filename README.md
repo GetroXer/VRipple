@@ -39,7 +39,7 @@ works, and which headsets it supports.
 |---|---|
 | Mac + Quest 3S over USB-C, PyroWave | Beat Saber on an M4 Mac at 72 Hz, 400 Mbps |
 | 700 and 1000 Mbps | Only between programs on the Mac, not in the headset yet |
-| Linux | No PyroWave there yet, and not tested with a headset |
+| Linux | PyroWave only with a simulated game and headset, not on a real graphics card or with a Quest yet |
 
 ## Requirements
 

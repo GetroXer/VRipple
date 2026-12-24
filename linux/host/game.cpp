@@ -60,40 +60,42 @@ static std::mutex holdLock;
 static std::vector<uint8_t> holdNv;     // el último cuadro (para repetirlo mientras el juego carga)
 static int holdW = 0, holdH = 0;
 static uint32_t holdPose = 0;
+static bool holdPyro = false;               // (con los colores de PyroWave, de rango completo)
 static uint64_t holdAt = 0;
 static int framesTotal = 0;
 static std::atomic<int64_t> frameNo{0};
 
-struct Tag { uint32_t pose; uint64_t start; };
+struct Tag { uint32_t pose; uint64_t start; bool pyro; };
 static std::mutex tagLock;
 static std::map<uint64_t, Tag> tags;
 
 static void onEncoded(const uint8_t *d, size_t n, bool key, uint64_t tag) {
-    Tag t{0, nowNs()};
+    Tag t{0, nowNs(), false};
     {
         std::lock_guard<std::mutex> g(tagLock);
         auto it = tags.find(tag);
         if (it != tags.end()) { t = it->second; tags.erase(it); }
         while (tags.size() > 16) tags.erase(tags.begin());
     }
+    if (t.pyro != pyroActive()) return;   // (cambió el códec mientras se codificaba)
     double elapsed = (double)(nowNs() - t.start) / 100000.0;   // décimas de ms
     perfAddEnc(elapsed / 10.0);
     std::vector<uint8_t> p(8 + n);
     p[0] = 1;
     p[1] = (uint8_t)(t.pose >> 24); p[2] = (uint8_t)(t.pose >> 16); p[3] = (uint8_t)(t.pose >> 8); p[4] = (uint8_t)t.pose;
-    p[5] = key ? 1 : 0;
+    p[5] = t.pyro ? 3 : key ? 1 : 0;   // 1 = cuadro completo, 2 = PyroWave
     uint16_t ms = (uint16_t)std::min(65535.0, elapsed);
     p[6] = (uint8_t)(ms >> 8); p[7] = (uint8_t)ms;
     memcpy(p.data() + 8, d, n);
     questSend(std::move(p));
 }
 
-static void submit(const std::vector<uint8_t> &nv, int w, int h, uint32_t pose, uint64_t start, bool allowKey) {
+static void submit(const std::vector<uint8_t> &nv, int w, int h, uint32_t pose, uint64_t start, bool allowKey, bool pyro) {
     Stream st = currentStream();
     uint64_t fn = (uint64_t)++frameNo;
-    { std::lock_guard<std::mutex> g(tagLock); tags[fn] = Tag{pose, start}; }
+    { std::lock_guard<std::mutex> g(tagLock); tags[fn] = Tag{pose, start, pyro}; }
     bool key = allowKey && questTakeKey();
-    if (!g_enc->encode(nv.data(), w, h, st.fps, st.bitrate, st.hevc, key, fn)) {
+    if (!g_enc->encode(nv.data(), w, h, st.fps, st.bitrate, st.hevc, key, fn, pyro)) {
         if (key) questRequestKey();
         perfAddDrop();
     }
@@ -108,16 +110,17 @@ static void handlePixels(const uint8_t *src, uint32_t pose, bool rgba, int ew, i
     lastGameFrame = nowNs();
     if (g_enc->busy() || !questConnected()) { perfAddDrop(); return; }   // (el codificador está atrasado: descartar)
     uint64_t start = nowNs();
+    bool pyro = pyroActive();
     std::vector<uint8_t> &nv = nv12[nvIdx ^= 1];
     nv.resize((size_t)st.W * st.H * 3 / 2);
-    if (!st.fov.on() && ew == st.eye && eh == st.eye) bgraToNv12(src, ew * 2 * 4, st.W, st.H, nv.data(), rgba);
+    if (!st.fov.on() && ew == st.eye && eh == st.eye) bgraToNv12(src, ew * 2 * 4, st.W, st.H, nv.data(), rgba, pyro);
     else {
         warpEyes(src, ew, eh, rgba, st, warpBuf);
-        bgraToNv12(warpBuf.data(), st.W * 4, st.W, st.H, nv.data(), false);
+        bgraToNv12(warpBuf.data(), st.W * 4, st.W, st.H, nv.data(), false, pyro);
     }
     perfAddMac((double)(nowNs() - start) / 1e6);
-    { std::lock_guard<std::mutex> g(holdLock); holdNv = nv; holdW = st.W; holdH = st.H; holdPose = pose; holdAt = nowNs(); }
-    submit(nv, st.W, st.H, pose, start, true);
+    { std::lock_guard<std::mutex> g(holdLock); holdNv = nv; holdW = st.W; holdH = st.H; holdPose = pose; holdPyro = pyro; holdAt = nowNs(); }
+    submit(nv, st.W, st.H, pose, start, true, pyro);
 }
 
 void gameQualityChanged() {
@@ -254,23 +257,24 @@ void gameStart() {
             sleepMs(100);
             if (openConns == 0 || !questConnected()) continue;
             std::lock_guard<std::mutex> g(holdLock);
-            if (holdNv.empty()) continue;
+            if (holdNv.empty() || holdPyro != pyroActive()) continue;
             uint64_t now = nowNs(), age = now - holdAt;
             if (age < 300000000ull || age > 120000000000ull || g_enc->busy()) continue;
             if (age < 3000000000ull) {
                 lastGameFrame = now;
-                submit(holdNv, holdW, holdH, holdPose, now, false);
+                submit(holdNv, holdW, holdH, holdPose, now, false, holdPyro);
                 continue;
             }
             if (darkFor != holdAt) {
                 dark = holdNv;
                 size_t ys = (size_t)holdW * holdH;
-                for (size_t i = 0; i < ys; i++) dark[i] = (uint8_t)(16 + (dark[i] - 16) * 45 / 100);
+                const int black = holdPyro ? 0 : 16;
+                for (size_t i = 0; i < ys; i++) dark[i] = (uint8_t)(black + (dark[i] - black) * 45 / 100);
                 for (size_t i = ys; i < dark.size(); i++) dark[i] = (uint8_t)(128 + ((int)dark[i] - 128) * 45 / 100);
                 darkFor = holdAt;
             }
             lastGameFrame = now;
-            submit(dark, holdW, holdH, holdPose, now, false);
+            submit(dark, holdW, holdH, holdPose, now, false, holdPyro);
         }
     }).detach();
     std::thread([] {

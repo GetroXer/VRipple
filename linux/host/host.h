@@ -32,6 +32,9 @@ bool updatesInstallHost();
 struct Settings {
     int eye = 1536, fps = 72, mbps = 40;
     bool hevc = true;
+    bool pyro = false;                  // PyroWave por el cable USB-C (por Wi-Fi, HEVC)
+    void setCodec(const std::string &c) { hevc = c != "h264"; pyro = c == "pyrowave"; }
+    const char *codec() const { return pyro ? "pyrowave" : hevc ? "hevc" : "h264"; }
     std::string fov = "0";              // foveated encoding: "nivel,centro,cx izq,cx der,cy"
     std::string audio = "quest";        // juegos: "quest", "both" o "mac" (acá: la PC)
     int deskMaxW = 2560, deskFps = 60, deskMbps = 20;
@@ -58,8 +61,8 @@ struct Fovea {
 
 // Lo que corre ahora (se recalcula al cambiar los ajustes)
 struct Stream {
-    int eye = 1536, fps = 72, bitrate = 40000000;
-    bool hevc = true;
+    int eye = 1536, fps = 72, mbps = 40, bitrate = 40000000;   // (mbps: lo elegido; bitrate: para HEVC y H.264)
+    bool hevc = true, pyro = false;     // pyro: elegido y esta PC puede (se usa si pyroActive)
     Fovea fov{"0"};
     int W = 3072, H = 1536;             // lo que se codifica y se manda
 };
@@ -74,6 +77,9 @@ bool questConnected();
 void questSend(std::vector<uint8_t> &&p);       // [tipo][...] (el largo lo agrega)
 void questSendText(const std::string &json);
 void questRequestKey();                         // pedir un cuadro completo del juego
+bool pyroActive();                              // el video del juego va con PyroWave (elegido, por el cable y el Quest lo entiende)
+std::string questConfigLine();                  // la línea config para el Quest
+void questStreamChanged();                      // cambió el video: avisar al Quest
 extern std::atomic<int> g_pairCode;             // código para emparejar (-1: ninguno)
 extern std::atomic<bool> g_questWifi;
 extern std::string g_questName;
@@ -104,7 +110,7 @@ public:
     using Out = std::function<void(const uint8_t *data, size_t n, bool key, uint64_t tag)>;
     VideoEncoder(const char *name, Out out) : name_(name), out_(std::move(out)) {}
     // nv12: w*h + w*h/2 bytes. tag: lo que vuelve con el cuadro codificado. No bloquea: si está ocupado, descarta.
-    bool encode(const uint8_t *nv12, int w, int h, int fps, int bitrate, bool hevc, bool forceKey, uint64_t tag);
+    bool encode(const uint8_t *nv12, int w, int h, int fps, int bitrate, bool hevc, bool forceKey, uint64_t tag, bool pyro = false);
     void requestKey() { key_ = true; }
     bool busy() const { return pending_.load() >= 2; }
     void reset();
@@ -117,9 +123,18 @@ private:
 };
 bool encoderCanHevc(int w, int h, int fps, int bitrate);
 
+// PyroWave (pyrowave.cpp)
+bool pyroPrepare(int w, int h);
+bool pyroEncode(const uint8_t *nv12, int w, int h, const std::function<void(const uint8_t *, size_t)> &out);
+int pyroMaxMbps();
+int pyroMbps();
+void pyroRateReset();
+size_t pyroFrameBytes();                // cuánto puede ocupar un cuadro ahora
+void pyroSent(bool dropped);            // se mandó o se descartó uno: ajusta los Mbps
+
 // Conversión e imágenes (en el procesador, en varios hilos)
 void parallelRows(int rows, const std::function<void(int y0, int y1)> &fn);
-void bgraToNv12(const uint8_t *bgra, int stride, int w, int h, uint8_t *nv12, bool rgba = false);
+void bgraToNv12(const uint8_t *bgra, int stride, int w, int h, uint8_t *nv12, bool rgba = false, bool full = false);   // full: rango completo (PyroWave)
 void warpEyes(const uint8_t *src, int ew, int eh, bool rgba, const Stream &st, std::vector<uint8_t> &out);
 
 // ---------- Escritorio, mouse y teclado (desktop.cpp, con X11) ----------

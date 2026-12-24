@@ -80,8 +80,8 @@ void loadSettings() {
     Settings &s = g_set;
     if (j.has("eye")) s.eye = std::min(2560, std::max(512, (int)j["eye"].num()));
     if (j.has("fps")) { int f = (int)j["fps"].num(); if (f == 72 || f == 80 || f == 90 || f == 120) s.fps = f; }
-    if (j.has("mbps")) s.mbps = std::min(300, std::max(10, (int)j["mbps"].num()));
-    if (j.has("codec")) s.hevc = j["codec"].str() != "h264";
+    if (j.has("mbps")) s.mbps = std::min(1000, std::max(10, (int)j["mbps"].num()));
+    if (j.has("codec")) s.setCodec(j["codec"].str());
     if (j.has("fov")) s.fov = j["fov"].str("0");
     if (j.has("audio")) s.audio = j["audio"].str("quest");
     if (j.has("deskMaxW")) s.deskMaxW = std::min(3840, std::max(960, (int)j["deskMaxW"].num()));
@@ -96,7 +96,7 @@ void saveSettings() {
     {
         std::lock_guard<std::mutex> g(g_setLock);
         const Settings &s = g_set;
-        j.set("eye", s.eye).set("fps", s.fps).set("mbps", s.mbps).set("codec", s.hevc ? "hevc" : "h264").set("fov", s.fov)
+        j.set("eye", s.eye).set("fps", s.fps).set("mbps", s.mbps).set("codec", s.codec()).set("fov", s.fov)
          .set("audio", s.audio).set("deskMaxW", s.deskMaxW).set("deskFps", s.deskFps).set("deskMbps", s.deskMbps).set("deskAudio", s.deskAudio)
          .set("lang", s.lang);
     }
@@ -174,11 +174,14 @@ static void computeStream() {
         if (g_gameQ.has("fov")) s.fov = g_gameQ["fov"].str();
     }
     Stream st;
-    st.eye = s.eye; st.fps = s.fps; st.bitrate = s.mbps * 1000000; st.hevc = s.hevc;
+    st.eye = s.eye; st.fps = s.fps; st.mbps = s.mbps; st.hevc = s.hevc;
+    // (más de 300 solo se elige para PyroWave: si no se puede usar, por ejemplo por Wi-Fi, va un valor razonable)
+    st.bitrate = (s.mbps > 300 ? 100 : s.mbps) * 1000000;
     st.fov = Fovea(s.fov);
     // (H.264 no pasa de 4096 de ancho: más grande, solo con HEVC o con foveated encoding)
     st.W = st.fov.on() ? round64(st.eye * st.fov.ratio(0.5)) * 2 : st.eye * 2;
     st.H = st.fov.on() ? round64(st.eye * st.fov.ratio(st.fov.cy)) : st.eye;
+    st.pyro = s.pyro && pyroPrepare(st.W, st.H);
     if (st.hevc && !encoderCanHevc(st.W, st.H, st.fps, st.bitrate)) st.hevc = false;
     if (!st.hevc && st.W > 4096) logmsg("[settings] WARNING: %d wide is too much for H.264 (4096 max): pick a lower resolution or foveated encoding", st.W);
     std::lock_guard<std::mutex> g(g_runLock);
@@ -188,15 +191,12 @@ void applySettings() {
     Stream before = currentStream();
     computeStream();
     Stream st = currentStream();
-    logmsg("[settings] %d per eye · %d Hz · %d Mbps · %s · foveated %s · encoding %dx%d", st.eye, st.fps, st.bitrate / 1000000,
-           st.hevc ? "HEVC" : "H.264", st.fov.on() ? st.fov.text().c_str() : "off", st.W, st.H);
-    if (before.W != st.W || before.H != st.H || before.hevc != st.hevc || before.fps != st.fps || before.bitrate != st.bitrate || before.eye != st.eye ||
+    logmsg("[settings] %d per eye · %d Hz · %d Mbps · %s%s · foveated %s · encoding %dx%d", st.eye, st.fps, st.bitrate / 1000000,
+           st.hevc ? "HEVC" : "H.264", st.pyro ? (" (USB-C cable: PyroWave, " + std::to_string(pyroMaxMbps()) + " Mbps)").c_str() : "", st.fov.on() ? st.fov.text().c_str() : "off", st.W, st.H);
+    if (before.W != st.W || before.H != st.H || before.hevc != st.hevc || before.pyro != st.pyro || before.mbps != st.mbps || before.fps != st.fps || before.bitrate != st.bitrate || before.eye != st.eye ||
         before.fov.text() != st.fov.text()) {
         gameQualityChanged();
-        Json c = Json::object();
-        c.set("type", "config").set("eye", st.eye).set("fps", st.fps).set("vw", st.W).set("vh", st.H)
-         .set("fov", st.fov.on() ? st.fov.text() : std::string("0")).set("codec", st.hevc ? "hevc" : "h264");
-        questSendText(c.dump());
+        questStreamChanged();
         gameConfigChanged();
         questRequestKey();
     }
@@ -350,7 +350,7 @@ static void profilesApplyLocked(const Json &m, Json &live, bool &liveSet) {
             int eye = (int)m["eye"].num(0), fps = (int)m["fps"].num(0), mbps = (int)m["mbps"].num(0);
             if (eye >= 512 && eye <= 2560) p.set("eye", eye);
             if (fps == 72 || fps == 80 || fps == 90 || fps == 120) p.set("fps", fps);
-            if (mbps >= 10 && mbps <= 300) p.set("mbps", mbps);
+            if (mbps >= 10 && mbps <= 1000) p.set("mbps", mbps);
             if (m.has("fov") && m["fov"].str().size() < 80) p.set("fov", m["fov"].str());
         }
         g_prof.set(key, p);

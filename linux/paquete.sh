@@ -25,11 +25,13 @@ if [ ! -f "$ff/lib/pkgconfig/libavcodec.pc" ]; then
    make -s -j"$(nproc)" >/dev/null && make -s install >/dev/null)
 fi
 
-# VRmin Host, el runtime y OpenComposite
+# VRmin Host, PyroWave, el runtime y OpenComposite
+bash "$here/pyrowave/compilar.sh"
 VRMIN_FFMPEG_STATIC=1 PKG_CONFIG_PATH="$ff/lib/pkgconfig" bash "$here/host/build.sh"
 pkg="$out/VRipple Linux"
 rm -rf "$pkg"; mkdir -p "$pkg"
-cp "$here/host/build/vrmin-host" "$pkg/"
+cp "$here/host/build/vrmin-host" "$here/host/build/libpyrowave-shared.so.1" "$pkg/"
+cp "$here/pyrowave/salida/LICENSE-PyroWave.txt" "$pkg/"
 bash "$here/runtime/build.sh" "$pkg"
 bash "$here/opencomposite/build.sh" "$pkg"
 cp "$here/../LICENSE" "$pkg/LICENSE.txt"
@@ -42,6 +44,7 @@ when you close it, your VR settings go back to how they were.
 
 It needs (most desktops already have them): WebKitGTK 4.1, PulseAudio or PipeWire, X11 (on Wayland the desktop
 view isn't available yet) and, for the video, a GPU with VA-API (AMD, Intel) or NVENC (NVIDIA, driver 520 or newer).
+PyroWave (optional, over the USB-C cable) needs a GPU driver with Vulkan 1.3.
 On Ubuntu/Debian:  sudo apt install libwebkit2gtk-4.1-0 libpulse0 libva2 libva-drm2 libva-x11-2
 Log: ~/.local/share/VRipple/VRipple.log
 EOF

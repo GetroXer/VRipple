@@ -148,6 +148,10 @@ function presetCards(sel, rec, extra) {
   return o + card("custom", t("Personalizado", "Custom"), t("Elegí cada ajuste a tu gusto", "Choose each setting yourself"), 0, false);
 }
 const seg = (key, opts, cur) => `<span class="seg">${opts.map(([v, l]) => `<button data-seg="${key}" data-v="${v}" class="${String(v) === String(cur) ? "sel" : ""}">${h(l)}</button>`).join("")}</span>`;
+const pyro = () => S.cfg.codec === "pyrowave";
+// (PyroWave comprime mucho menos: de 200 para arriba; con menos se usan 400. Los demás códecs, hasta 200)
+const mbpsOpts = () => (pyro() ? [200, 400, 700, 1000] : [40, 70, 100, 150, 200]).map(v => [v, v]);
+const mbpsNow = v => pyro() ? (v < 200 ? 400 : v) : Math.min(v, 200);
 const sw = (key, label, on, hint) => `<label class="switch"><span>${h(label)}${hint ? `<br><span class="tiny">${h(hint)}</span>` : ""}</span><input type="checkbox" data-sw="${key}" ${on ? "checked" : ""}><span class="knob"></span></label>`;
 const dot = (on, warn) => `<span class="dot ${on ? "on" : warn ? "warn" : ""}"></span>`;
 
@@ -342,11 +346,11 @@ function settingsSheet() {
       ${sel === "custom" ? `
         <div class="b">${t("Nitidez (píxeles por ojo)", "Sharpness (pixels per eye)")}</div>${seg("eye", [1024, 1280, 1536, 1832, 2048, 2304, 2560].map(v => [v, v]), c.eye)}
         <div class="b">${t("Fluidez (cuadros por segundo)", "Smoothness (frames per second)")}</div>${seg("fps", [72, 80, 90, 120].map(v => [v, v]), c.fps)}
-        <div class="b">${t("Calidad de imagen (Mbps)", "Image quality (Mbps)")}</div>${seg("mbps", [40, 70, 100, 150, 200].map(v => [v, v]), c.mbps)}
+        <div class="b">${t("Calidad de imagen (Mbps)", "Image quality (Mbps)")}</div>${seg("mbps", mbpsOpts(), mbpsNow(c.mbps))}
         <div class="b">Foveated encoding</div>${seg("fov", [[0, t("Apagado", "Off")], [1, t("Suave", "Light")], [2, t("Medio", "Medium")], [3, t("Fuerte", "Strong")]], fovLevel)}
         <div class="tiny">${t("El borde de cada ojo va más liviano: menos demora y un centro más nítido.", "Each eye's edge is lighter: less delay and a sharper center.")}</div>
-        <div class="b">${t("Códec de video", "Video codec")}</div>${seg("codec", [["hevc", "HEVC"], ["h264", "H.264"]], c.codec)}
-        <div class="tiny">${t("HEVC da mejor imagen con los mismos Mbps. H.264, por si HEVC anda mal.", "HEVC gives a better picture at the same Mbps. H.264, in case HEVC misbehaves.")}</div>` : ""}
+        <div class="b">${t("Códec de video", "Video codec")}</div>${seg("codec", [["hevc", "HEVC"], ["h264", "H.264"], ["pyrowave", "PyroWave"]], c.codec)}
+        <div class="tiny">${t("HEVC da mejor imagen con los mismos Mbps. H.264, por si HEVC anda mal.", "HEVC gives a better picture at the same Mbps. H.264, in case HEVC misbehaves.")}${pyro() ? "<br>" + t("PyroWave: solo por el cable USB-C, con menos bloques y menos demora. Por Wi-Fi se usa HEVC. 700 y 1000 Mbps, con un cable USB 3.", "PyroWave: only over the USB-C cable, with fewer blocks and less delay. Over Wi-Fi, HEVC is used. 700 and 1000 Mbps need a USB 3 cable.") : ""}</div>` : ""}
       <div class="b">${t("Sonido de los juegos", "Game sound")}</div>${seg("audio", [["quest", t("Visor", "Headset")], ["mac", "PC"], ["both", t("Los dos", "Both")]], c.audio)}
       <div><button class="pill" data-act="recommended">${t("Recomendado", "Recommended")}</button></div>
     </div>
@@ -401,7 +405,7 @@ function gameSheet(id) {
       ${sel === "custom" ? `<div data-scope="key:${h(g.dir)}" class="col" style="gap:8px">
         <div class="b">${t("Nitidez (píxeles por ojo)", "Sharpness (pixels per eye)")}</div>${seg("geye", [1024, 1280, 1536, 1832, 2048, 2304, 2560].map(v => [v, v]), e)}
         <div class="b">${t("Fluidez (cuadros por segundo)", "Smoothness (frames per second)")}</div>${seg("gfps", [72, 90, 120].map(v => [v, v]), f)}
-        <div class="b">${t("Calidad de imagen (Mbps)", "Image quality (Mbps)")}</div>${seg("gmbps", [40, 70, 100, 150, 200].map(v => [v, v]), mb)}</div>` : ""}
+        <div class="b">${t("Calidad de imagen (Mbps)", "Image quality (Mbps)")}</div>${seg("gmbps", mbpsOpts(), mbpsNow(mb))}</div>` : ""}
     </div>
     <div class="card"><h2>${I.speed} ${t("Rendimiento", "Performance")}</h2>${advanced("key:" + g.dir, own, all)}</div>
     ${Object.keys(own).length ? `<div><button class="pill" data-reset="key:${h(g.dir)}">${t("Usar los de todos los juegos", "Use the ones for all games")}</button></div>` : ""}

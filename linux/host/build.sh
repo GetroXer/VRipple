@@ -24,9 +24,15 @@ SUMS
 else
     echo "Sin WebKitGTK: VRipple Host queda sin ventana (No WebKitGTK: building without a window)" >&2
 fi
+# PyroWave (opcional): si se corrió ../pyrowave/compilar.sh, el programa lo incluye; su biblioteca va al lado
+PYRO=()
+if [ -f ../pyrowave/salida/libpyrowave-shared.so.1 ]; then
+    cp ../pyrowave/salida/libpyrowave-shared.so.1 build/
+    PYRO=(-DVRMIN_PYROWAVE -I../pyrowave/salida build/libpyrowave-shared.so.1 "-Wl,-rpath,\$ORIGIN")
+fi
 g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -pthread -o build/vrmin-host \
   main.cpp common.cpp quest.cpp game.cpp messages.cpp convert.cpp encoder.cpp games.cpp vrsetup.cpp pendiente.cpp ui.cpp \
-  desktop.cpp windows.cpp audio.cpp mic.cpp update.cpp \
+  desktop.cpp windows.cpp audio.cpp mic.cpp update.cpp pyrowave.cpp ${PYRO[@]+"${PYRO[@]}"} \
   $(pkg-config ${VRMIN_FFMPEG_STATIC:+--static} --cflags --libs libavcodec libavutil) $(pkg-config --cflags --libs libpulse-simple libpulse) \
   $(pkg-config --cflags --libs x11 xext xtst xrandr xcomposite) ${UI[@]+"${UI[@]}"}
 echo "build/vrmin-host"

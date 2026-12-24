@@ -61,6 +61,15 @@ For multi-step tasks, state a brief plan:
 
 Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
 
+## 5. Release Notes
+
+**Always state the VRmin version a release is based on.**
+
+- Release notes live in `docs/releases/v<version>.md`, one file per VRipple version. VRmin's own notes don't go there.
+- Right under the title, name the VRmin base: `**Based on [VRmin 0.61](https://github.com/thevermin/vrmin) by thevermin** (VRmin Host 0.61, Quest app 0.87).`
+- VRipple 0.1 is based on VRmin 0.61. After merging a newer VRmin, update this line and use the new version in the next notes.
+- If only some fixes were taken from a newer VRmin, keep the base and list them separately (0.1: the engine downloads, as in VRmin 0.64).
+
 ---
 
 **These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.

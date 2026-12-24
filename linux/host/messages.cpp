@@ -58,8 +58,8 @@ void settingsApply(const Json &m) {
         Settings &s = g_set;
         if (m.has("eye")) s.eye = std::min(2560, std::max(512, (int)m["eye"].num()));
         if (m.has("fps")) { int f = (int)m["fps"].num(); if (f == 72 || f == 80 || f == 90 || f == 120) s.fps = f; }
-        if (m.has("mbps")) s.mbps = std::min(300, std::max(10, (int)m["mbps"].num()));
-        if (m.has("codec")) s.hevc = m["codec"].str() != "h264";
+        if (m.has("mbps")) s.mbps = std::min(1000, std::max(10, (int)m["mbps"].num()));
+        if (m.has("codec")) s.setCodec(m["codec"].str());
         if (m.has("fov") && m["fov"].str().size() < 80) s.fov = m["fov"].str();
         if (m.has("audio")) s.audio = m["audio"].str();
         else if (m.has("audioMac")) s.audio = m["audioMac"].boolean() ? "both" : "quest";
@@ -157,10 +157,10 @@ static void lobbyThread() {
         Json games = Json::array();
         for (auto &gm : gamesList()) games.push(Json::object().set("id", gm.id).set("name", gm.name).set("vr", gm.vr).set("dir", gm.dir));
         char run[96];
-        snprintf(run, sizeof run, "%d · %d Hz · %d Mbps", st.eye, st.fps, st.bitrate / 1000000);
+        snprintf(run, sizeof run, "%d · %d Hz · %d Mbps", st.eye, st.fps, pyroActive() ? pyroMaxMbps() : st.bitrate / 1000000);
         Json cfg = Json::object();
         cfg.set("eye", s.eye).set("fps", s.fps).set("mbps", s.mbps).set("audioMac", s.audio == "both").set("fov", s.fov)
-           .set("codec", s.hevc ? "hevc" : "h264").set("run", run).set("audio", s.audio).set("deskMaxW", s.deskMaxW)
+           .set("codec", s.codec()).set("run", run).set("audio", s.audio).set("deskMaxW", s.deskMaxW)
            .set("deskFps", s.deskFps).set("deskMbps", s.deskMbps).set("deskAudio", s.deskAudio);
         // Los monitores de la PC (se revisan cada 2 s): el principal y los demás
         static uint64_t dispAt = 0;

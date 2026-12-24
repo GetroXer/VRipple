@@ -26,7 +26,7 @@ Without a store key the APK is signed with your local Android debug key. Install
 
 ### PyroWave (optional video codec)
 
-`bash mac/crear_app.sh` builds the Mac side by itself. For the Quest side, run `bash quest-app/pyrowave/compilar.sh`
+`bash mac/crear_app.sh` and `bash linux/paquete.sh` build the Mac and Linux sides by themselves. For the Quest side, run `bash quest-app/pyrowave/compilar.sh`
 once before `gradle assembleRelease`; without it, the app is built with HEVC and H.264 only.
 
 ## OpenXR runtime (Windows DLL)

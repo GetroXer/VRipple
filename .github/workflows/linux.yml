@@ -4,7 +4,7 @@ name: VRipple para Linux
 on:
   push:
     branches: [main]
-    paths: ['linux/**', 'mac/openxr/questvrbridge_openxr.c', 'mac/opencomposite/*.patch', 'mac/opencomposite/COMMIT', '.github/workflows/linux.yml']
+    paths: ['linux/**', 'mac/openxr/questvrbridge_openxr.c', 'mac/opencomposite/*.patch', 'mac/opencomposite/COMMIT', 'quest-app/pyrowave/compilar.sh', '.github/workflows/linux.yml']
   workflow_dispatch:
 jobs:
   build:

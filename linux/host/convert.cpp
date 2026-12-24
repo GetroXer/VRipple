@@ -54,8 +54,11 @@ void parallelRows(int rows, const std::function<void(int, int)> &fn) {
     pool->run(rows, fn);
 }
 
-// ---------------- BGRA -> NV12 (BT.709, rango limitado: lo mismo que marca el codificador) ----------------
-void bgraToNv12(const uint8_t *bgra, int stride, int w, int h, uint8_t *nv12, bool rgba) {
+// ---------------- BGRA -> NV12 (BT.709, rango limitado: lo mismo que marca el codificador; PyroWave usa rango completo) ----------------
+void bgraToNv12(const uint8_t *bgra, int stride, int w, int h, uint8_t *nv12, bool rgba, bool full) {
+    const int yr = full ? 54 : 47, yg = full ? 183 : 157, yb = full ? 19 : 16, y0f = full ? 128 : 4096 + 128;
+    const int ur = full ? -29 : -26, ug = full ? -99 : -87, uv1 = full ? 128 : 112, vg = full ? -116 : -102, vb = full ? -12 : -10;
+    const int lo = full ? 0 : 16, hi = full ? 255 : 240;
     const int bi = rgba ? 2 : 0, ri = rgba ? 0 : 2;
     uint8_t *Y = nv12, *UV = nv12 + (size_t)w * h;
     parallelRows((h + 1) / 2, [&](int r0, int r1) {
@@ -68,15 +71,15 @@ void bgraToNv12(const uint8_t *bgra, int stride, int w, int h, uint8_t *nv12, bo
                 for (int k = 0; k < 2 && x + k < w; k++) {
                     const uint8_t *p = s0 + (x + k) * 4, *q = s1 + (x + k) * 4;
                     int R = p[ri], G = p[1], B = p[bi];
-                    y0[x + k] = (uint8_t)((47 * R + 157 * G + 16 * B + 4096 + 128) >> 8);
-                    if (y1) { int R2 = q[ri], G2 = q[1], B2 = q[bi]; y1[x + k] = (uint8_t)((47 * R2 + 157 * G2 + 16 * B2 + 4096 + 128) >> 8); sr += R2; sg += G2; sb += B2; }
+                    y0[x + k] = (uint8_t)((yr * R + yg * G + yb * B + y0f) >> 8);
+                    if (y1) { int R2 = q[ri], G2 = q[1], B2 = q[bi]; y1[x + k] = (uint8_t)((yr * R2 + yg * G2 + yb * B2 + y0f) >> 8); sr += R2; sg += G2; sb += B2; }
                     else { sr += R; sg += G; sb += B; }
                     sr += R; sg += G; sb += B;
                 }
                 sr >>= 2; sg >>= 2; sb >>= 2;
-                int U = ((-26 * sr - 87 * sg + 112 * sb + 128) >> 8) + 128, V = ((112 * sr - 102 * sg - 10 * sb + 128) >> 8) + 128;
-                uv[x] = (uint8_t)std::min(240, std::max(16, U));
-                if (x + 1 < w) uv[x + 1] = (uint8_t)std::min(240, std::max(16, V));
+                int U = ((ur * sr + ug * sg + uv1 * sb + 128) >> 8) + 128, V = ((uv1 * sr + vg * sg + vb * sb + 128) >> 8) + 128;
+                uv[x] = (uint8_t)std::min(hi, std::max(lo, U));
+                if (x + 1 < w) uv[x + 1] = (uint8_t)std::min(hi, std::max(lo, V));
             }
         }
     });

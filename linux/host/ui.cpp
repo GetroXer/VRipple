@@ -82,7 +82,7 @@ static Json stateJson() {
      .set("setup", Json::object().set("runtimeOk", vrRuntimeInstalled()).set("ocOk", vrOcInstalled()))
      .set("games", games).set("askWorked", Json()).set("busy", gamesBusy() ? gamesStatus() : "").set("stats", stats)
      .set("lastLog", tail.empty() ? std::string() : tail.back())
-     .set("cfg", Json::object().set("eye", s.eye).set("fps", s.fps).set("mbps", s.mbps).set("codec", s.hevc ? "hevc" : "h264").set("fov", s.fov).set("audio", s.audio))
+     .set("cfg", Json::object().set("eye", s.eye).set("fps", s.fps).set("mbps", s.mbps).set("codec", s.codec()).set("fov", s.fov).set("audio", s.audio))
      .set("gpu", Json::object().set("name", pcGpu()).set("vram", pcVram())).set("prof", prof).set("dataDir", dataDir())
      .set("upd", updatesState());
     return o;

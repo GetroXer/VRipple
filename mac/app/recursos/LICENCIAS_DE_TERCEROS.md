@@ -8,8 +8,8 @@ VRmin (VRmin Host and the VRmin Quest app) © 2026 thevermin, licensed under the
 (see LICENSE and NOTICE.md at https://github.com/thevermin/vrmin).
 
 VRmin uses or downloads these projects. The ones marked "downloaded separately" are not included inside VRmin: VRmin
-Host downloads them when you install the engine, from their official releases or from the unchanged copies that VRmin
-keeps in its own releases.
+Host downloads them when you install the engine, from their official releases or, for the parts VRmin builds, from
+VRmin's own releases.
 
 | Project | License | How VRmin uses it |
 |---|---|---|
@@ -21,7 +21,7 @@ keeps in its own releases.
 | steamwebhelper wrapper, from [play-windows-steam-on-mac](https://github.com/ramiabih/play-windows-steam-on-mac) | MIT | Included (steam/steamwebhelper.exe) |
 | [OpenXR SDK](https://github.com/KhronosGroup/OpenXR-SDK) (headers and loader) | Apache 2.0 | Included in the Quest app and the runtime |
 | [Snapdragon Game Super Resolution 1](https://github.com/SnapdragonGameStudios/snapdragon-gsr/tree/d926f074bcb9d714e179f1ce0fcb9ee2eeb5074e/sgsr/v1) | BSD 3-Clause | Adapted GLSL filter in the Quest app (`assets/licenses/snapdragon-gsr.txt` in the APK) |
-| [PyroWave](https://github.com/Themaister/pyrowave) | MIT | Included, compiled as `libpyrowave-metal.dylib`: optional video codec over the USB-C cable |
+| [PyroWave](https://github.com/Themaister/pyrowave) | MIT | Included, compiled as `libpyrowave-metal.dylib` (Mac) and `libpyrowave-shared.so.1` (Linux): optional video codec over the USB-C cable |
 | [ALVR](https://github.com/alvr-org/ALVR) | MIT | The conversion of the Quest's hand joints to SteamVR's hand skeleton, adapted in the SteamVR driver (`mac/steamvr/driver_vrmin.cpp`) |
 
 ## MIT (play-windows-steam-on-mac)
