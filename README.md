@@ -17,7 +17,7 @@ Free and open source · Apple Silicon Mac + Meta Quest + Steam · Linux PC (beta
 > thevermin. Please don't report VRipple's problems to VRmin: use [this repository's Issues](../../issues).
 
 > [!IMPORTANT]
-> VRipple is in development and has no releases yet: for now you have to [build it yourself](docs/BUILDING.md).
+> VRipple is in development. Download it from [Releases](../../releases/latest), or [build it yourself](docs/BUILDING.md).
 
 ## What's different from VRmin
 
