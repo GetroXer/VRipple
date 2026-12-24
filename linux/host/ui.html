@@ -167,7 +167,7 @@ function render() {
   const pill = falta || (S.quest.connected ? t("Quest conectado", "Quest connected") : t("Esperando al Quest", "Waiting for the Quest"));
   const header = `<header>
     <div class="logo"><span>VR<span class="thin">ipple</span></span><span class="host">Host</span></div>
-    <span class="small">v${h(S.version)} · ${lin ? "Linux" : "Windows"}</span>
+    <span class="small" style="max-width:140px">v${h(S.version)} (based on VRmin v0.61) · ${lin ? "Linux" : "Windows"}</span>
     <span class="grow"></span>
     ${S.busy ? `<span class="small ell">${h(S.busy)}</span>` : ""}
     ${S.upd.host && !S.upd.busy ? `<button class="pill primary" data-act="updateHost" title="${t("Se baja, VRipple Host se cierra y se abre la versión nueva", "It downloads, VRipple Host closes and the new version opens")}">${S.upd.hostBack ? t("Volver a la estable ", "Back to stable ") : t("Actualizar a ", "Update to ")}${h(S.upd.host)}</button>` : ""}

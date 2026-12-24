@@ -1545,7 +1545,7 @@ struct ContentView: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 12) {
             Logo(size: 30)
-            Text("v" + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
+            Text("v" + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") + " (based on VRmin v0.61)")
                 .font(.caption).foregroundStyle(Theme.text2)
                 .help(L("Versión de VRipple Host"))
             Spacer()

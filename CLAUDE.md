@@ -67,7 +67,8 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 - Release notes live in `docs/releases/v<version>.md`, one file per VRipple version. VRmin's own notes don't go there.
 - Right under the title, name the VRmin base: `**Based on [VRmin 0.61](https://github.com/thevermin/vrmin) by thevermin** (VRmin Host 0.61, Quest app 0.87).`
-- VRipple 0.1 is based on VRmin 0.61. After merging a newer VRmin, update this line and use the new version in the next notes.
+- VRipple 0.1 is based on VRmin 0.61. After merging a newer VRmin, update this line, use the new version in the next notes, and change the
+  "(based on VRmin v0.61)" next to the version in `mac/app/VRminHostApp.swift` and `linux/host/ui.html`.
 - If only some fixes were taken from a newer VRmin, keep the base and list them separately (0.1: the engine downloads, as in VRmin 0.64).
 
 ---
